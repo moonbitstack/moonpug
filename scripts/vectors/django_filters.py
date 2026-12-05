@@ -44,7 +44,7 @@ def js(v):
 
 
 def lit(s):
-    return json.dumps(s, ensure_ascii=False)
+    return json.dumps(s, ensure_ascii=False).replace("\u2028", "\\u{2028}").replace("\u2029", "\\u{2029}")
 
 
 def mb(v):

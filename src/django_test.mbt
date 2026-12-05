@@ -797,7 +797,7 @@ test "django default_if_none #83" {
 test "django escapejs #84" {
   jinja(
     source="{{ v|escapejs }}",
-    "{\"v\": \"a'b\\\"c<d>&=-;`  \\u0001\\\\é\"}",
+    "{\"v\": \"a'b\\\"c<d>&=-;`\u{2028}\u{2029}\\u0001\\\\é\"}",
     output="a\\u0027b\\u0022c\\u003Cd\\u003E\\u0026\\u003D\\u002D\\u003B\\u0060\\u2028\\u2029\\u0001\\u007F\\u009F\\u005Cé",
     autoescape=true,
   )

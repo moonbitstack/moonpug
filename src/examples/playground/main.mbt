@@ -2,6 +2,7 @@
 /// What the documentation page calls: a template, its data as JSON text,
 /// the language to read it in, and whether to read only that language. A
 /// refusal comes back as text starting with `refused: `.
+#export_name("render_page")
 pub fn render_page(
   source : String,
   context : String,
@@ -25,6 +26,7 @@ pub fn render_page(
 /// One page written three ways, for the home page: each language, the source
 /// it is written in, and what it renders to. The page is the shelf the
 /// playground shows, so the three panes and the bench agree.
+#export_name("three_ways")
 pub fn three_ways(context : String) -> String {
   let data = @jsontext.loads(context) catch {
     e => return "refused: the data is not JSON: " + e.message()
@@ -87,6 +89,7 @@ pub fn three_ways(context : String) -> String {
 
 ///|
 /// The built-in filters, tests and globals, as JSON, for the reference.
+#export_name("names")
 pub fn names() -> String {
   let sorted = (keys : Array[String]) => {
     keys.sort_by((a, b) => a.lexical_compare(b))

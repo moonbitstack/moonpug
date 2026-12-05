@@ -1,6 +1,6 @@
 name = "moonbitstack/moonpug"
 
-version = "0.2.1"
+version = "0.2.2"
 
 readme = "README.md"
 
@@ -42,10 +42,10 @@ description = "A template engine for MoonBit: HTML, Pug and Markdown pages over 
 source = "src"
 
 import {
-  "moonbitstack/moondate@0.2.1",
-  "moonbitstack/moonmd@0.2.1",
-  "moonbitstack/moonjson@0.5.1",
-  "moonbitstack/moonucd@0.2.1",
+  "moonbitstack/moondate@0.2.2",
+  "moonbitstack/moonmd@0.2.2",
+  "moonbitstack/moonjson@0.5.2",
+  "moonbitstack/moonucd@0.2.2",
 }
 
 preferred_target = "wasm-gc"
