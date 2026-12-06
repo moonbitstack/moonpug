@@ -76,7 +76,8 @@ assert_eq(mixed, "<section><em>x</em></section>")
 
 - `undefined` is strict by default: a missing name is refused. Ask `is defined`, give it a `default`, or set `undefined: Lenient`.
 - A filter, test or global registered with `Env::add_filter`, `add_test` or `add_global` replaces the built-in of that name; there is no second layer.
-- `Env` keeps compiled templates, so a template read through `load` is parsed once. `render` parses on every call.
+- `Env` keeps compiled templates, so a template read through `load` is parsed once. `Env::set_loader` swaps the loader and clears compiled templates; `render` parses on every call.
+- `Env` implements `@moonpug.TemplateEngine`, so frameworks can accept `&@moonpug.TemplateEngine` and swap in custom engines without changing callers.
 - Refusals name the template and the line, and cross the boundary as `@moonpug.Refused`: `Syntax`, `Unknown`, `Invalid`, `Exceeded`.
 - Markdown's output is a page: put `safe=false` on a block, or `Format.safe = false` on the format, when a template has to carry its own HTML.
 - A language of your own is a name, a reader and a `finish` conversion; Markdown's `finish` is the two-step conversion above.

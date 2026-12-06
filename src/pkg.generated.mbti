@@ -28,6 +28,8 @@ pub let pug : Format
 
 pub fn[C : @json.ToJson] render(StringView, C, settings? : Settings, format? : Format, force? : Bool, delimiters? : @syntax.Delimiters, shortcuts? : Map[String, String], host? : @spec.Host, load? : (String) -> String?, translate? : (String, String?, Int32?) -> String?, cache? : (String, () -> String raise @spec.Refused) -> String raise @spec.Refused) -> String raise @spec.Refused
 
+pub fn[E : @spec.TemplateEngine, C : @json.ToJson] render_with(E, String, C) -> String raise @spec.Refused
+
 pub let settings : Settings
 
 pub let text : Format
@@ -46,8 +48,11 @@ pub fn Env::add_host(Self, host? : @spec.Host) -> Unit
 pub fn Env::add_lang(Self, @syntax.Lang) -> Unit
 pub fn Env::add_test(Self, String, (@spec.Call, @spec.Value, Array[@spec.Value]) -> Bool raise @spec.Refused) -> Unit
 pub fn Env::compile(Self, StringView, name? : String, format? : Format) -> Template raise @spec.Refused
+pub fn Env::has_template(Self, String) -> Bool
 pub fn Env::new(settings? : Settings, load? : (String) -> String?, translate? : (String, String?, Int32?) -> String?, cache? : (String, () -> String raise @spec.Refused) -> String raise @spec.Refused) -> Self
+pub fn Env::set_loader(Self, (String) -> String?) -> Unit
 pub fn Env::template(Self, String) -> Template raise @spec.Refused
+pub impl @spec.TemplateEngine for Env
 
 pub(all) struct Format {
   lang : String
@@ -107,5 +112,7 @@ pub using @spec {type Undefined}
 pub using @spec {type Value}
 
 pub using @spec {trait Object}
+
+pub using @spec {trait TemplateEngine}
 
 // Traits

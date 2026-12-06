@@ -48,6 +48,7 @@
 <a href="#spec-func">Func</a>
 <a href="#spec-test">Test</a>
 <a href="#spec-object">Object</a>
+<a href="#spec-templateengine">TemplateEngine</a>
 <a href="#spec-functions">Functions</a>
 <a href="#spec-values">Values</a>
 </div>
@@ -91,7 +92,8 @@ pub using @syntax {type Reading}
 pub using @spec {type Refused}
 pub using @spec {type Undefined}
 pub using @spec {type Value}
-pub using @spec {trait Object}</code></pre>
+pub using @spec {trait Object}
+pub using @spec {trait TemplateEngine}</code></pre>
 <article id="moonpug-env"><h3><span class="kind">struct</span> Env</h3>
 <p>Where templates come from and what they all see: the settings, the filters, tests and global values, the loader and the seams for translation and caching. Compiled templates are kept per environment.</p>
 <pre class="sig"><code>pub struct Env {
@@ -103,7 +105,9 @@ pub using @spec {trait Object}</code></pre>
 <div class="member" id="moonpug-env-add_lang"><pre class="sig"><code>pub fn Env::add_lang(Self, @syntax.Lang) -&gt; Unit</code></pre><p>Register a language under its name and aliases, replacing any that answer to the same; <code>Format.lang</code> and <code>{% block lang=… %}</code> find it.</p></div>
 <div class="member" id="moonpug-env-add_test"><pre class="sig"><code>pub fn Env::add_test(Self, String, (@spec.Call, @spec.Value, Array[@spec.Value]) -&gt; Bool raise @spec.Refused) -&gt; Unit</code></pre><p>Register a test, replacing any of the same name.</p></div>
 <div class="member" id="moonpug-env-compile"><pre class="sig"><code>pub fn Env::compile(Self, StringView, name? : String, format? : Format) -&gt; Template raise @spec.Refused</code></pre><p>Read a source into a template. A <code>name</code> picks the format by its extension and appears in errors; <code>format</code> overrides either.</p></div>
+<div class="member" id="moonpug-env-has_template"><pre class="sig"><code>pub fn Env::has_template(Self, String) -&gt; Bool</code></pre><p>Reports whether a named template is compiled or available from the loader.</p></div>
 <div class="member" id="moonpug-env-new"><pre class="sig"><code>pub fn Env::new(settings? : Settings, load? : (String) -&gt; String?, translate? : (String, String?, Int32?) -&gt; String?, cache? : (String, () -&gt; String raise @spec.Refused) -&gt; String raise @spec.Refused) -&gt; Self</code></pre><p>An environment with the built-in languages, filters, tests and globals.  <code>load</code> turns a template name into its source for <code>extends</code>, <code>include</code>, <code>import</code> and <code>Env::template</code>; without it those are refused. <code>translate</code> answers gettext and <code>{% trans %}</code>: given a message, its context and the plural count, the translation or <code>None</code>. <code>cache</code> stores what <code>{% once key %}</code> renders: given the key and a way to render, the text.</p></div>
+<div class="member" id="moonpug-env-set_loader"><pre class="sig"><code>pub fn Env::set_loader(Self, (String) -&gt; String?) -&gt; Unit</code></pre><p>Replaces the dynamic template loader and clears compiled template cache.</p></div>
 <div class="member" id="moonpug-env-template"><pre class="sig"><code>pub fn Env::template(Self, String) -&gt; Template raise @spec.Refused</code></pre><p>The template the loader finds under <code>name</code>, compiled once and kept.</p></div>
 </article>
 <article id="moonpug-format"><h3><span class="kind">struct</span> Format</h3>
@@ -168,6 +172,7 @@ pub using @spec {trait Object}</code></pre>
 <div class="member" id="moonpug-format_of"><pre class="sig"><code>pub fn format_of(String) -&gt; Format</code></pre><p>The format a template&#x27;s name implies: <code>.pug</code> and <code>.pg</code> are Pug, <code>.html</code>, <code>.htm</code>, <code>.xml</code>, <code>.svg</code> and <code>.xhtml</code> are escaped HTML, <code>.md</code> and <code>.markdown</code> are Markdown and so write HTML, anything else is text.</p></div>
 <div class="member" id="moonpug-invalid"><pre class="sig"><code>pub fn invalid(String) -&gt; @spec.Refused</code></pre></div>
 <div class="member" id="moonpug-render"><pre class="sig"><code>pub fn[C : @json.ToJson] render(StringView, C, settings? : Settings, format? : Format, force? : Bool, delimiters? : @syntax.Delimiters, shortcuts? : Map[String, String], host? : @spec.Host, load? : (String) -&gt; String?, translate? : (String, String?, Int32?) -&gt; String?, cache? : (String, () -&gt; String raise @spec.Refused) -&gt; String raise @spec.Refused) -&gt; String raise @spec.Refused</code></pre><p>Compile and render <code>source</code> in one call. <code>format</code>, <code>force</code>, <code>delimiters</code> and <code>shortcuts</code> override the settings&#x27; own; <code>load</code>, <code>translate</code> and <code>cache</code> are the seams <code>Env::new</code> takes.</p></div>
+<div class="member" id="moonpug-render_with"><pre class="sig"><code>pub fn[E : @spec.TemplateEngine, C : @json.ToJson] render_with(E, String, C) -&gt; String raise @spec.Refused</code></pre></div>
 <div class="member" id="moonpug-unknown"><pre class="sig"><code>pub fn unknown(String, String) -&gt; @spec.Refused</code></pre></div>
 <h3 id="moonpug-values">Values</h3>
 <div class="member" id="moonpug-delimiters"><pre class="sig"><code>pub let delimiters : @syntax.Delimiters</code></pre></div>
@@ -289,11 +294,20 @@ pub using @spec {trait Object}</code></pre>
 }</code></pre>
 <dl class="fields"><dt><code>kind</code></dt><dd><p>What messages call it: <code>&quot;a cycler&quot;</code>, <code>&quot;the macro row&quot;</code>.</p></dd><dt><code>attr</code></dt><dd><p><code>obj.name</code>; <code>None</code> when there is no such attribute.</p></dd><dt><code>call</code></dt><dd><p><code>obj(args)</code>.</p></dd><dt><code>callable</code></dt><dd><p>Whether <code>call</code> does anything; the <code>callable</code> test asks this.</p></dd><dt><code>assign</code></dt><dd><p><code>{% set obj.name = value %}</code>.</p></dd><dt><code>show</code></dt><dd><p>What <code>{{ obj }}</code> prints.</p></dd><dt><code>items</code></dt><dd><p>What a loop over it walks; <code>None</code> when it cannot be iterated.</p></dd></dl>
 </article>
+<article id="spec-templateengine"><h3><span class="kind">trait</span> TemplateEngine</h3>
+<p>Open template engine contract allowing upper frameworks to swap template engines without changing call sites.</p>
+<pre class="sig"><code>pub(open) trait TemplateEngine {
+  fn render_values(Self, String, Map[String, Value]) -&gt; String raise Refused
+  fn render_source(Self, StringView, Map[String, Value]) -&gt; String raise Refused
+  fn has_template(Self, String) -&gt; Bool
+}</code></pre>
+</article>
 <h3 id="spec-functions">Functions</h3>
 <div class="member" id="spec-code_point_compare"><pre class="sig"><code>pub fn code_point_compare(String, String) -&gt; Int32</code></pre><p>Strings ordered by code point, as Python orders them.</p></div>
 <div class="member" id="spec-escape"><pre class="sig"><code>pub fn escape(String) -&gt; String</code></pre><p>Text made safe for HTML and XML, element bodies and quoted attributes alike: the five characters markupsafe replaces, written the way it does.</p></div>
 <div class="member" id="spec-invalid"><pre class="sig"><code>pub fn invalid(String) -&gt; Refused</code></pre><p>A fault an extension raises; the engine adds the template and line.</p></div>
 <div class="member" id="spec-python_float"><pre class="sig"><code>pub fn python_float(Double) -&gt; String</code></pre><p>A float the way Python writes it: the shortest digits that read back the same, fixed between <code>1e-4</code> and <code>1e16</code>, scientific outside.</p></div>
+<div class="member" id="spec-render_with"><pre class="sig"><code>pub fn[E : TemplateEngine, C : @json.ToJson] render_with(E, String, C) -&gt; String raise Refused</code></pre><p>Renders a named template through any <code>TemplateEngine</code> using a <code>ToJson</code> context.</p></div>
 <div class="member" id="spec-repr_text"><pre class="sig"><code>pub fn repr_text(String) -&gt; String</code></pre><p>Python&#x27;s <code>repr</code> of a string: single quotes unless the text holds one and no double quote, with the escapes Python writes.</p></div>
 <div class="member" id="spec-unknown"><pre class="sig"><code>pub fn unknown(String, String) -&gt; Refused</code></pre><p>A name that resolves to nothing, raised from an extension.</p></div>
 <h3 id="spec-values">Values</h3>

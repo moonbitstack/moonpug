@@ -6,6 +6,8 @@ pub using @spec {
   type Undefined,
   type Refused,
   trait Object,
+  trait TemplateEngine,
+  render_with,
   type Call,
   type Filter,
   type Test,

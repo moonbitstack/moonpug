@@ -7,7 +7,7 @@ pub struct Env {
   priv filters : Map[String, @spec.Filter]
   priv tests : Map[String, @spec.Test]
   priv globals : Map[String, @spec.Value]
-  priv load : ((String) -> String?)?
+  priv mut load : ((String) -> String?)?
   priv langs : Map[String, Lang]
   priv translate : ((String, String?, Int32?) -> String?)?
   priv cache : ((String, () -> String raise @spec.Refused) -> String raise @spec.Refused)?
@@ -87,6 +87,38 @@ pub fn Env::add_test(self : Env, name : String, test_ : @spec.Test) -> Unit {
 /// a function is `Value::func(name, …)`.
 pub fn Env::add_global(self : Env, name : String, value : @spec.Value) -> Unit {
   self.globals[name] = value
+}
+
+///|
+/// Replaces the dynamic template loader and clears compiled template cache.
+pub fn Env::set_loader(self : Env, load : (String) -> String?) -> Unit {
+  self.load = Some(load)
+  self.compiled.clear()
+}
+
+///|
+pub impl @spec.TemplateEngine for Env with fn render_values(self, name, context) {
+  self.template(name).render_values(context)
+}
+
+///|
+pub impl @spec.TemplateEngine for Env with fn render_source(
+  self,
+  source,
+  context,
+) {
+  self.compile(source).render_values(context)
+}
+
+///|
+/// Reports whether a named template is compiled or available from the loader.
+pub fn Env::has_template(self : Env, name : String) -> Bool {
+  self.compiled.contains(name) || self.source(name) is Some(_)
+}
+
+///|
+pub impl @spec.TemplateEngine for Env with fn has_template(self, name) {
+  self.has_template(name)
 }
 
 ///|

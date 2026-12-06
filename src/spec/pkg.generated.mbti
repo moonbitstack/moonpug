@@ -17,6 +17,8 @@ pub fn invalid(String) -> Refused
 
 pub fn python_float(Double) -> String
 
+pub fn[E : TemplateEngine, C : @json.ToJson] render_with(E, String, C) -> String raise Refused
+
 pub fn repr_text(String) -> String
 
 pub fn unknown(String, String) -> Refused
@@ -128,4 +130,10 @@ pub(open) trait Object {
   fn assign(Self, String, Value) -> Unit raise Refused = _
   fn show(Self) -> String = _
   fn items(Self) -> Array[Value]? = _
+}
+
+pub(open) trait TemplateEngine {
+  fn render_values(Self, String, Map[String, Value]) -> String raise Refused
+  fn render_source(Self, StringView, Map[String, Value]) -> String raise Refused
+  fn has_template(Self, String) -> Bool
 }
