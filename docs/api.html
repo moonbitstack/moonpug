@@ -84,31 +84,25 @@
 <section id="moonpug-top"><h2>moonpug</h2><p>The engine: environments, templates, settings, and one-call rendering.</p>
 <h3>Re-exported</h3>
 <p>Reachable from this package as well; each is documented in the package it comes from.</p>
-<pre class="sig"><code>pub using @spec {type Call}
-pub using @syntax {type Delimiters}
-pub using @spec {type Host}
+<pre class="sig"><code>pub using @syntax {type Delimiters}
 pub using @syntax {type Lang}
-pub using @syntax {type Reading}
-pub using @spec {type Refused}
-pub using @spec {type Undefined}
-pub using @spec {type Value}
-pub using @spec {trait Object}
-pub using @spec {trait TemplateEngine}</code></pre>
+pub using @syntax {type Reading}</code></pre>
 <article id="moonpug-env"><h3><span class="kind">struct</span> Env</h3>
 <p>Where templates come from and what they all see: the settings, the filters, tests and global values, the loader and the seams for translation and caching. Compiled templates are kept per environment.</p>
 <pre class="sig"><code>pub struct Env {
   // private fields
 }</code></pre>
-<div class="member" id="moonpug-env-add_filter"><pre class="sig"><code>pub fn Env::add_filter(Self, String, (@spec.Call, @spec.Value, Array[@spec.Value], Map[String, @spec.Value]) -&gt; @spec.Value raise @spec.Refused) -&gt; Unit</code></pre><p>Register a filter, replacing any of the same name.</p></div>
-<div class="member" id="moonpug-env-add_global"><pre class="sig"><code>pub fn Env::add_global(Self, String, @spec.Value) -&gt; Unit</code></pre><p>Make a value visible to every template, replacing any of the same name; a function is <code>Value::func(name, …)</code>.</p></div>
-<div class="member" id="moonpug-env-add_host"><pre class="sig"><code>pub fn Env::add_host(Self, host? : @spec.Host) -&gt; Unit</code></pre><p>Register what a template asks of the program around it: an address by name, where its files sit, the token a form carries, and the clock. Each seam that is given becomes a global of the same name; one that is not stays undefined.</p></div>
+<div class="member" id="moonpug-env-add_filter"><pre class="sig"><code>pub fn Env::add_filter(Self, String, (@moonbitstack/moonpug/spec.Call, @moonbitstack/moonpug/spec.Value, Array[@moonbitstack/moonpug/spec.Value], Map[String, @moonbitstack/moonpug/spec.Value]) -&gt; @moonbitstack/moonpug/spec.Value raise @moonbitstack/moonpug/spec.Refused) -&gt; Unit</code></pre><p>Register a filter, replacing any of the same name.</p></div>
+<div class="member" id="moonpug-env-add_global"><pre class="sig"><code>pub fn Env::add_global(Self, String, @moonbitstack/moonpug/spec.Value) -&gt; Unit</code></pre><p>Make a value visible to every template, replacing any of the same name; a function is <code>Value::func(name, …)</code>.</p></div>
+<div class="member" id="moonpug-env-add_host"><pre class="sig"><code>pub fn Env::add_host(Self, host? : @moonbitstack/moonpug/spec.Host) -&gt; Unit</code></pre><p>Register what a template asks of the program around it: an address by name, where its files sit, the token a form carries, and the clock. Each seam that is given becomes a global of the same name; one that is not stays undefined.</p></div>
 <div class="member" id="moonpug-env-add_lang"><pre class="sig"><code>pub fn Env::add_lang(Self, @syntax.Lang) -&gt; Unit</code></pre><p>Register a language under its name and aliases, replacing any that answer to the same; <code>Format.lang</code> and <code>{% block lang=… %}</code> find it.</p></div>
-<div class="member" id="moonpug-env-add_test"><pre class="sig"><code>pub fn Env::add_test(Self, String, (@spec.Call, @spec.Value, Array[@spec.Value]) -&gt; Bool raise @spec.Refused) -&gt; Unit</code></pre><p>Register a test, replacing any of the same name.</p></div>
-<div class="member" id="moonpug-env-compile"><pre class="sig"><code>pub fn Env::compile(Self, StringView, name? : String, format? : Format) -&gt; Template raise @spec.Refused</code></pre><p>Read a source into a template. A <code>name</code> picks the format by its extension and appears in errors; <code>format</code> overrides either.</p></div>
+<div class="member" id="moonpug-env-add_test"><pre class="sig"><code>pub fn Env::add_test(Self, String, (@moonbitstack/moonpug/spec.Call, @moonbitstack/moonpug/spec.Value, Array[@moonbitstack/moonpug/spec.Value]) -&gt; Bool raise @moonbitstack/moonpug/spec.Refused) -&gt; Unit</code></pre><p>Register a test, replacing any of the same name.</p></div>
+<div class="member" id="moonpug-env-compile"><pre class="sig"><code>pub fn Env::compile(Self, StringView, name? : String, format? : Format) -&gt; Template raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Read a source into a template. A <code>name</code> picks the format by its extension and appears in errors; <code>format</code> overrides either.</p></div>
 <div class="member" id="moonpug-env-has_template"><pre class="sig"><code>pub fn Env::has_template(Self, String) -&gt; Bool</code></pre><p>Reports whether a named template is compiled or available from the loader.</p></div>
-<div class="member" id="moonpug-env-new"><pre class="sig"><code>pub fn Env::new(settings? : Settings, load? : (String) -&gt; String?, translate? : (String, String?, Int32?) -&gt; String?, cache? : (String, () -&gt; String raise @spec.Refused) -&gt; String raise @spec.Refused) -&gt; Self</code></pre><p>An environment with the built-in languages, filters, tests and globals.  <code>load</code> turns a template name into its source for <code>extends</code>, <code>include</code>, <code>import</code> and <code>Env::template</code>; without it those are refused. <code>translate</code> answers gettext and <code>{% trans %}</code>: given a message, its context and the plural count, the translation or <code>None</code>. <code>cache</code> stores what <code>{% once key %}</code> renders: given the key and a way to render, the text.</p></div>
+<div class="member" id="moonpug-env-new"><pre class="sig"><code>pub fn Env::new(settings? : Settings, load? : (String) -&gt; String?, translate? : (String, String?, Int32?) -&gt; String?, cache? : (String, () -&gt; String raise @moonbitstack/moonpug/spec.Refused) -&gt; String raise @moonbitstack/moonpug/spec.Refused) -&gt; Self</code></pre><p>An environment with the built-in languages, filters, tests and globals.  <code>load</code> turns a template name into its source for <code>extends</code>, <code>include</code>, <code>import</code> and <code>Env::template</code>; without it those are refused. <code>translate</code> answers gettext and <code>{% trans %}</code>: given a message, its context and the plural count, the translation or <code>None</code>. <code>cache</code> stores what <code>{% once key %}</code> renders: given the key and a way to render, the text.</p></div>
+<div class="member" id="moonpug-env-set_catalog"><pre class="sig"><code>pub fn Env::set_catalog(Self, &amp;@moonbitstack/mooni18n/spec.Catalog, @moonbitstack/mooni18n/spec.Locale) -&gt; Unit</code></pre><p>Binds a <code>@mooni18n.Catalog</code> and <code>@mooni18n.Locale</code> as this environment&#x27;s translation source for <code>gettext</code> and <code>{% trans %}</code> blocks.</p></div>
 <div class="member" id="moonpug-env-set_loader"><pre class="sig"><code>pub fn Env::set_loader(Self, (String) -&gt; String?) -&gt; Unit</code></pre><p>Replaces the dynamic template loader and clears compiled template cache.</p></div>
-<div class="member" id="moonpug-env-template"><pre class="sig"><code>pub fn Env::template(Self, String) -&gt; Template raise @spec.Refused</code></pre><p>The template the loader finds under <code>name</code>, compiled once and kept.</p></div>
+<div class="member" id="moonpug-env-template"><pre class="sig"><code>pub fn Env::template(Self, String) -&gt; Template raise @moonbitstack/moonpug/spec.Refused</code></pre><p>The template the loader finds under <code>name</code>, compiled once and kept.</p></div>
 </article>
 <article id="moonpug-format"><h3><span class="kind">struct</span> Format</h3>
 <p>What a template writes, and so how it reads: the name of its language, whether output is escaped, whether HTML the author wrote is written as it stands, and how whitespace around tags is handled.</p>
@@ -137,7 +131,7 @@ pub using @spec {trait TemplateEngine}</code></pre>
   format : Format
   formats : (String) -&gt; Format
   force : Bool
-  undefined : @spec.Undefined
+  undefined : @moonbitstack/moonpug/spec.Undefined
   line_statement : String?
   line_comment : String?
   delimiters : @syntax.Delimiters
@@ -152,31 +146,33 @@ pub using @spec {trait TemplateEngine}</code></pre>
   // private fields
 }</code></pre>
 <div class="member" id="moonpug-template-name"><pre class="sig"><code>pub fn Template::name(Self) -&gt; String</code></pre><p>The name the template was compiled under.</p></div>
-<div class="member" id="moonpug-template-render"><pre class="sig"><code>pub fn[C : @json.ToJson] Template::render(Self, C) -&gt; String raise @spec.Refused</code></pre><p>Render with a context of data: a <code>Json</code> object, or any value whose <code>to_json</code> gives one.</p></div>
-<div class="member" id="moonpug-template-render_values"><pre class="sig"><code>pub fn Template::render_values(Self, Map[String, @spec.Value]) -&gt; String raise @spec.Refused</code></pre><p>Render with values that may hold functions and objects as well as data.</p></div>
+<div class="member" id="moonpug-template-render"><pre class="sig"><code>pub fn[C : @json.ToJson] Template::render(Self, C) -&gt; String raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Render with a context of data: a <code>Json</code> object, or any value whose <code>to_json</code> gives one.</p></div>
+<div class="member" id="moonpug-template-render_values"><pre class="sig"><code>pub fn Template::render_values(Self, Map[String, @moonbitstack/moonpug/spec.Value]) -&gt; String raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Render with values that may hold functions and objects as well as data.</p></div>
 </article>
 <article id="moonpug-filter"><h3><span class="kind">type</span> Filter</h3>
 
-<pre class="sig"><code>pub type Filter = (@spec.Call, @spec.Value, Array[@spec.Value], Map[String, @spec.Value]) -&gt; @spec.Value raise @spec.Refused</code></pre>
+<pre class="sig"><code>pub type Filter = (@moonbitstack/moonpug/spec.Call, @moonbitstack/moonpug/spec.Value, Array[@moonbitstack/moonpug/spec.Value], Map[String, @moonbitstack/moonpug/spec.Value]) -&gt; @moonbitstack/moonpug/spec.Value raise @moonbitstack/moonpug/spec.Refused</code></pre>
 </article>
 <article id="moonpug-func"><h3><span class="kind">type</span> Func</h3>
 
-<pre class="sig"><code>pub type Func = (@spec.Call, Array[@spec.Value], Map[String, @spec.Value]) -&gt; @spec.Value raise @spec.Refused</code></pre>
+<pre class="sig"><code>pub type Func = (@moonbitstack/moonpug/spec.Call, Array[@moonbitstack/moonpug/spec.Value], Map[String, @moonbitstack/moonpug/spec.Value]) -&gt; @moonbitstack/moonpug/spec.Value raise @moonbitstack/moonpug/spec.Refused</code></pre>
 </article>
 <article id="moonpug-test"><h3><span class="kind">type</span> Test</h3>
 
-<pre class="sig"><code>pub type Test = (@spec.Call, @spec.Value, Array[@spec.Value]) -&gt; Bool raise @spec.Refused</code></pre>
+<pre class="sig"><code>pub type Test = (@moonbitstack/moonpug/spec.Call, @moonbitstack/moonpug/spec.Value, Array[@moonbitstack/moonpug/spec.Value]) -&gt; Bool raise @moonbitstack/moonpug/spec.Refused</code></pre>
 </article>
 <h3 id="moonpug-functions">Functions</h3>
+<div class="member" id="moonpug-catalog_translator"><pre class="sig"><code>pub fn catalog_translator(&amp;@moonbitstack/mooni18n/spec.Catalog, @moonbitstack/mooni18n/spec.Locale) -&gt; (String, String?, Int32?) -&gt; String?</code></pre><p>Adapts a <code>@mooni18n.Catalog</code> and <code>@mooni18n.Locale</code> into the <code>(singular, plural, count) -&gt; String?</code> translator hook used by <code>Env</code> and <code>render</code>.</p></div>
 <div class="member" id="moonpug-escape"><pre class="sig"><code>pub fn escape(String) -&gt; String</code></pre></div>
+<div class="member" id="moonpug-format_message"><pre class="sig"><code>pub fn format_message(&amp;@moonbitstack/mooni18n/spec.Catalog, @moonbitstack/mooni18n/spec.Locale, String, Map[String, String], count? : Int32?) -&gt; String</code></pre><p>Looks up a key (or plural form when <code>count</code> is provided) in <code>catalog</code> for <code>locale</code> and formats it via <code>@mooni18n.format_icu</code>.</p></div>
 <div class="member" id="moonpug-format_of"><pre class="sig"><code>pub fn format_of(String) -&gt; Format</code></pre><p>The format a template&#x27;s name implies: <code>.pug</code> and <code>.pg</code> are Pug, <code>.html</code>, <code>.htm</code>, <code>.xml</code>, <code>.svg</code> and <code>.xhtml</code> are escaped HTML, <code>.md</code> and <code>.markdown</code> are Markdown and so write HTML, anything else is text.</p></div>
-<div class="member" id="moonpug-invalid"><pre class="sig"><code>pub fn invalid(String) -&gt; @spec.Refused</code></pre></div>
-<div class="member" id="moonpug-render"><pre class="sig"><code>pub fn[C : @json.ToJson] render(StringView, C, settings? : Settings, format? : Format, force? : Bool, delimiters? : @syntax.Delimiters, shortcuts? : Map[String, String], host? : @spec.Host, load? : (String) -&gt; String?, translate? : (String, String?, Int32?) -&gt; String?, cache? : (String, () -&gt; String raise @spec.Refused) -&gt; String raise @spec.Refused) -&gt; String raise @spec.Refused</code></pre><p>Compile and render <code>source</code> in one call. <code>format</code>, <code>force</code>, <code>delimiters</code> and <code>shortcuts</code> override the settings&#x27; own; <code>load</code>, <code>translate</code> and <code>cache</code> are the seams <code>Env::new</code> takes.</p></div>
-<div class="member" id="moonpug-render_with"><pre class="sig"><code>pub fn[E : @spec.TemplateEngine, C : @json.ToJson] render_with(E, String, C) -&gt; String raise @spec.Refused</code></pre></div>
-<div class="member" id="moonpug-unknown"><pre class="sig"><code>pub fn unknown(String, String) -&gt; @spec.Refused</code></pre></div>
+<div class="member" id="moonpug-invalid"><pre class="sig"><code>pub fn invalid(String) -&gt; @moonbitstack/moonpug/spec.Refused</code></pre></div>
+<div class="member" id="moonpug-render"><pre class="sig"><code>pub fn[C : @json.ToJson] render(StringView, C, settings? : Settings, format? : Format, force? : Bool, delimiters? : @syntax.Delimiters, shortcuts? : Map[String, String], host? : @moonbitstack/moonpug/spec.Host, load? : (String) -&gt; String?, translate? : (String, String?, Int32?) -&gt; String?, cache? : (String, () -&gt; String raise @moonbitstack/moonpug/spec.Refused) -&gt; String raise @moonbitstack/moonpug/spec.Refused) -&gt; String raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Compile and render <code>source</code> in one call. <code>format</code>, <code>force</code>, <code>delimiters</code> and <code>shortcuts</code> override the settings&#x27; own; <code>load</code>, <code>translate</code> and <code>cache</code> are the seams <code>Env::new</code> takes.</p></div>
+<div class="member" id="moonpug-render_with"><pre class="sig"><code>pub fn[E : @moonbitstack/moonpug/spec.TemplateEngine, C : @json.ToJson] render_with(E, String, C) -&gt; String raise @moonbitstack/moonpug/spec.Refused</code></pre></div>
+<div class="member" id="moonpug-unknown"><pre class="sig"><code>pub fn unknown(String, String) -&gt; @moonbitstack/moonpug/spec.Refused</code></pre></div>
 <h3 id="moonpug-values">Values</h3>
 <div class="member" id="moonpug-delimiters"><pre class="sig"><code>pub let delimiters : @syntax.Delimiters</code></pre></div>
-<div class="member" id="moonpug-host"><pre class="sig"><code>pub let host : @spec.Host</code></pre></div>
+<div class="member" id="moonpug-host"><pre class="sig"><code>pub let host : @moonbitstack/moonpug/spec.Host</code></pre></div>
 <div class="member" id="moonpug-html"><pre class="sig"><code>pub let html : Format</code></pre><p>HTML in the brace syntax, escaped.</p></div>
 <div class="member" id="moonpug-limits"><pre class="sig"><code>pub let limits : Limits</code></pre><p>A thousand levels, as Python allows; a hundred thousand items, Jinja&#x27;s sandbox bound on <code>range</code>; eight mebibytes of output, past which a template is looping rather than rendering a page.</p></div>
 <div class="member" id="moonpug-markdown"><pre class="sig"><code>pub let markdown : Format</code></pre><p>Markdown: the brace syntax, escaped, then read as Markdown and written as HTML; a tag on a line of its own leaves no blank line behind.</p></div>

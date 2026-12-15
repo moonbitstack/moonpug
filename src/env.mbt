@@ -9,7 +9,7 @@ pub struct Env {
   priv globals : Map[String, @spec.Value]
   priv mut load : ((String) -> String?)?
   priv langs : Map[String, Lang]
-  priv translate : ((String, String?, Int32?) -> String?)?
+  priv mut translate : ((String, String?, Int32?) -> String?)?
   priv cache : ((String, () -> String raise @spec.Refused) -> String raise @spec.Refused)?
   priv compiled : Map[String, Template]
 }

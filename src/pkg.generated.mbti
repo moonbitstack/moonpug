@@ -3,22 +3,25 @@ package "moonbitstack/moonpug"
 
 import {
   "moonbitlang/core/json",
-  "moonbitstack/moonpug/spec",
   "moonbitstack/moonpug/syntax",
 }
 
 // Values
+pub fn catalog_translator(&@moonbitstack/mooni18n/spec.Catalog, @moonbitstack/mooni18n/spec.Locale) -> (String, String?, Int32?) -> String?
+
 pub let delimiters : @syntax.Delimiters
 
 pub fn escape(String) -> String
 
+pub fn format_message(&@moonbitstack/mooni18n/spec.Catalog, @moonbitstack/mooni18n/spec.Locale, String, Map[String, String], count? : Int32?) -> String
+
 pub fn format_of(String) -> Format
 
-pub let host : @spec.Host
+pub let host : @moonbitstack/moonpug/spec.Host
 
 pub let html : Format
 
-pub fn invalid(String) -> @spec.Refused
+pub fn invalid(String) -> @moonbitstack/moonpug/spec.Refused
 
 pub let limits : Limits
 
@@ -26,15 +29,15 @@ pub let markdown : Format
 
 pub let pug : Format
 
-pub fn[C : @json.ToJson] render(StringView, C, settings? : Settings, format? : Format, force? : Bool, delimiters? : @syntax.Delimiters, shortcuts? : Map[String, String], host? : @spec.Host, load? : (String) -> String?, translate? : (String, String?, Int32?) -> String?, cache? : (String, () -> String raise @spec.Refused) -> String raise @spec.Refused) -> String raise @spec.Refused
+pub fn[C : @json.ToJson] render(StringView, C, settings? : Settings, format? : Format, force? : Bool, delimiters? : @syntax.Delimiters, shortcuts? : Map[String, String], host? : @moonbitstack/moonpug/spec.Host, load? : (String) -> String?, translate? : (String, String?, Int32?) -> String?, cache? : (String, () -> String raise @moonbitstack/moonpug/spec.Refused) -> String raise @moonbitstack/moonpug/spec.Refused) -> String raise @moonbitstack/moonpug/spec.Refused
 
-pub fn[E : @spec.TemplateEngine, C : @json.ToJson] render_with(E, String, C) -> String raise @spec.Refused
+pub fn[E : @moonbitstack/moonpug/spec.TemplateEngine, C : @json.ToJson] render_with(E, String, C) -> String raise @moonbitstack/moonpug/spec.Refused
 
 pub let settings : Settings
 
 pub let text : Format
 
-pub fn unknown(String, String) -> @spec.Refused
+pub fn unknown(String, String) -> @moonbitstack/moonpug/spec.Refused
 
 // Errors
 
@@ -42,17 +45,18 @@ pub fn unknown(String, String) -> @spec.Refused
 pub struct Env {
   // private fields
 }
-pub fn Env::add_filter(Self, String, (@spec.Call, @spec.Value, Array[@spec.Value], Map[String, @spec.Value]) -> @spec.Value raise @spec.Refused) -> Unit
-pub fn Env::add_global(Self, String, @spec.Value) -> Unit
-pub fn Env::add_host(Self, host? : @spec.Host) -> Unit
+pub fn Env::add_filter(Self, String, (@moonbitstack/moonpug/spec.Call, @moonbitstack/moonpug/spec.Value, Array[@moonbitstack/moonpug/spec.Value], Map[String, @moonbitstack/moonpug/spec.Value]) -> @moonbitstack/moonpug/spec.Value raise @moonbitstack/moonpug/spec.Refused) -> Unit
+pub fn Env::add_global(Self, String, @moonbitstack/moonpug/spec.Value) -> Unit
+pub fn Env::add_host(Self, host? : @moonbitstack/moonpug/spec.Host) -> Unit
 pub fn Env::add_lang(Self, @syntax.Lang) -> Unit
-pub fn Env::add_test(Self, String, (@spec.Call, @spec.Value, Array[@spec.Value]) -> Bool raise @spec.Refused) -> Unit
-pub fn Env::compile(Self, StringView, name? : String, format? : Format) -> Template raise @spec.Refused
+pub fn Env::add_test(Self, String, (@moonbitstack/moonpug/spec.Call, @moonbitstack/moonpug/spec.Value, Array[@moonbitstack/moonpug/spec.Value]) -> Bool raise @moonbitstack/moonpug/spec.Refused) -> Unit
+pub fn Env::compile(Self, StringView, name? : String, format? : Format) -> Template raise @moonbitstack/moonpug/spec.Refused
 pub fn Env::has_template(Self, String) -> Bool
-pub fn Env::new(settings? : Settings, load? : (String) -> String?, translate? : (String, String?, Int32?) -> String?, cache? : (String, () -> String raise @spec.Refused) -> String raise @spec.Refused) -> Self
+pub fn Env::new(settings? : Settings, load? : (String) -> String?, translate? : (String, String?, Int32?) -> String?, cache? : (String, () -> String raise @moonbitstack/moonpug/spec.Refused) -> String raise @moonbitstack/moonpug/spec.Refused) -> Self
+pub fn Env::set_catalog(Self, &@moonbitstack/mooni18n/spec.Catalog, @moonbitstack/mooni18n/spec.Locale) -> Unit
 pub fn Env::set_loader(Self, (String) -> String?) -> Unit
-pub fn Env::template(Self, String) -> Template raise @spec.Refused
-pub impl @spec.TemplateEngine for Env
+pub fn Env::template(Self, String) -> Template raise @moonbitstack/moonpug/spec.Refused
+pub impl @moonbitstack/moonpug/spec.TemplateEngine for Env
 
 pub(all) struct Format {
   lang : String
@@ -73,7 +77,7 @@ pub(all) struct Settings {
   format : Format
   formats : (String) -> Format
   force : Bool
-  undefined : @spec.Undefined
+  undefined : @moonbitstack/moonpug/spec.Undefined
   line_statement : String?
   line_comment : String?
   delimiters : @syntax.Delimiters
@@ -85,34 +89,34 @@ pub struct Template {
   // private fields
 }
 pub fn Template::name(Self) -> String
-pub fn[C : @json.ToJson] Template::render(Self, C) -> String raise @spec.Refused
-pub fn Template::render_values(Self, Map[String, @spec.Value]) -> String raise @spec.Refused
+pub fn[C : @json.ToJson] Template::render(Self, C) -> String raise @moonbitstack/moonpug/spec.Refused
+pub fn Template::render_values(Self, Map[String, @moonbitstack/moonpug/spec.Value]) -> String raise @moonbitstack/moonpug/spec.Refused
 
 // Type aliases
-pub using @spec {type Call}
+pub using @moonbitstack/moonpug/spec {type Call}
 
 pub using @syntax {type Delimiters}
 
-pub type Filter = (@spec.Call, @spec.Value, Array[@spec.Value], Map[String, @spec.Value]) -> @spec.Value raise @spec.Refused
+pub type Filter = (@moonbitstack/moonpug/spec.Call, @moonbitstack/moonpug/spec.Value, Array[@moonbitstack/moonpug/spec.Value], Map[String, @moonbitstack/moonpug/spec.Value]) -> @moonbitstack/moonpug/spec.Value raise @moonbitstack/moonpug/spec.Refused
 
-pub type Func = (@spec.Call, Array[@spec.Value], Map[String, @spec.Value]) -> @spec.Value raise @spec.Refused
+pub type Func = (@moonbitstack/moonpug/spec.Call, Array[@moonbitstack/moonpug/spec.Value], Map[String, @moonbitstack/moonpug/spec.Value]) -> @moonbitstack/moonpug/spec.Value raise @moonbitstack/moonpug/spec.Refused
 
-pub using @spec {type Host}
+pub using @moonbitstack/moonpug/spec {type Host}
 
 pub using @syntax {type Lang}
 
 pub using @syntax {type Reading}
 
-pub using @spec {type Refused}
+pub using @moonbitstack/moonpug/spec {type Refused}
 
-pub type Test = (@spec.Call, @spec.Value, Array[@spec.Value]) -> Bool raise @spec.Refused
+pub type Test = (@moonbitstack/moonpug/spec.Call, @moonbitstack/moonpug/spec.Value, Array[@moonbitstack/moonpug/spec.Value]) -> Bool raise @moonbitstack/moonpug/spec.Refused
 
-pub using @spec {type Undefined}
+pub using @moonbitstack/moonpug/spec {type Undefined}
 
-pub using @spec {type Value}
+pub using @moonbitstack/moonpug/spec {type Value}
 
-pub using @spec {trait Object}
+pub using @moonbitstack/moonpug/spec {trait Object}
 
-pub using @spec {trait TemplateEngine}
+pub using @moonbitstack/moonpug/spec {trait TemplateEngine}
 
 // Traits
