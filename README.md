@@ -391,6 +391,10 @@ moon run src/examples/08-application
 moon run src/examples/09-same-page
 ```
 
+## Conformance
+
+Template outputs are differentially verified byte-for-byte against pinned `jinja2` and `pug` implementations and structurally compared via `parse5` (`scripts/check_same_page.mjs`) in the parallel `conformance` CI job.
+
 ## Licence
 
 Apache-2.0. See [LICENSE](LICENSE).
