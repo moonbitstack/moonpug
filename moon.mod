@@ -1,6 +1,6 @@
 name = "moonbitstack/moonpug"
 
-version = "0.3.1"
+version = "0.4.0"
 
 readme = "README.md"
 
@@ -46,7 +46,7 @@ import {
   "moonbitstack/moonmd@0.2.2",
   "moonbitstack/moonjson@0.5.2",
   "moonbitstack/moonucd@0.2.2",
-  "moonbitstack/mooni18n@0.0.1",
+  "moonbitstack/mooni18n@0.1.0",
 }
 
 preferred_target = "wasm-gc"

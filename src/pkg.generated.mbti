@@ -13,7 +13,7 @@ pub let delimiters : @syntax.Delimiters
 
 pub fn escape(String) -> String
 
-pub fn format_message(&@moonbitstack/mooni18n/spec.Catalog, @moonbitstack/mooni18n/spec.Locale, String, Map[String, String], count? : Int32?) -> String
+pub fn format_message(&@moonbitstack/mooni18n/spec.Catalog, @moonbitstack/mooni18n/spec.Locale, String, Map[String, String], count? : Int32) -> String
 
 pub fn format_of(String) -> Format
 

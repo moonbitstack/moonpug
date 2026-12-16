@@ -50,7 +50,7 @@ pub fn format_message(
   locale : @mooni18n.Locale,
   key : String,
   args : Map[String, String],
-  count~ : Int32? = None,
+  count? : Int32,
 ) -> String {
   let template = match count {
     Some(n) => {
@@ -62,5 +62,5 @@ pub fn format_message(
     }
     None => catalog.lookup(locale, key).unwrap_or(key)
   }
-  @mooni18n.format_icu(locale, template, args, count~)
+  @mooni18n.format_icu(locale, template, args, count?)
 }
