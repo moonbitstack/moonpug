@@ -1,6 +1,6 @@
 name = "moonbitstack/moonpug"
 
-version = "0.4.2"
+version = "0.4.3"
 
 readme = "README.md"
 
@@ -44,7 +44,7 @@ source = "src"
 import {
   "moonbitstack/moondate@0.2.3",
   "moonbitstack/moonmd@0.2.2",
-  "moonbitstack/moonjson@0.5.4",
+  "moonbitstack/moonjson@0.5.5",
   "moonbitstack/moonucd@0.2.2",
   "moonbitstack/mooni18n@0.1.1",
 }
