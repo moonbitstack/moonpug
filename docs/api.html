@@ -87,11 +87,9 @@
 <pre class="sig"><code>pub using @syntax {type Delimiters}
 pub using @syntax {type Lang}
 pub using @syntax {type Reading}</code></pre>
-<article id="moonpug-env"><h3><span class="kind">struct</span> Env</h3>
+<article id="moonpug-env"><h3><span class="kind">type</span> Env</h3>
 <p>Where templates come from and what they all see: the settings, the filters, tests and global values, the loader and the seams for translation and caching. Compiled templates are kept per environment.</p>
-<pre class="sig"><code>pub struct Env {
-  // private fields
-}</code></pre>
+<pre class="sig"><code>type Env</code></pre>
 <div class="member" id="moonpug-env-add_filter"><pre class="sig"><code>pub fn Env::add_filter(Self, String, (@moonbitstack/moonpug/spec.Call, @moonbitstack/moonpug/spec.Value, Array[@moonbitstack/moonpug/spec.Value], Map[String, @moonbitstack/moonpug/spec.Value]) -&gt; @moonbitstack/moonpug/spec.Value raise @moonbitstack/moonpug/spec.Refused) -&gt; Unit</code></pre><p>Register a filter, replacing any of the same name.</p></div>
 <div class="member" id="moonpug-env-add_global"><pre class="sig"><code>pub fn Env::add_global(Self, String, @moonbitstack/moonpug/spec.Value) -&gt; Unit</code></pre><p>Make a value visible to every template, replacing any of the same name; a function is <code>Value::func(name, …)</code>.</p></div>
 <div class="member" id="moonpug-env-add_host"><pre class="sig"><code>pub fn Env::add_host(Self, host? : @moonbitstack/moonpug/spec.Host) -&gt; Unit</code></pre><p>Register what a template asks of the program around it: an address by name, where its files sit, the token a form carries, and the clock. Each seam that is given becomes a global of the same name; one that is not stays undefined.</p></div>
@@ -140,11 +138,9 @@ pub using @syntax {type Reading}</code></pre>
 }</code></pre>
 <dl class="fields"><dt><code>format</code></dt><dd><p>The format of a source compiled without a name.</p></dd><dt><code>formats</code></dt><dd><p>The format of a template from its name.</p></dd><dt><code>force</code></dt><dd><p>Whether a template reads only its own language, leaving blocks in another as text.</p></dd><dt><code>undefined</code></dt><dd><p>What using an undefined name does.</p></dd><dt><code>line_statement</code></dt><dd><p>A prefix that makes a whole line a statement, as <code># for x in y</code>.</p></dd><dt><code>line_comment</code></dt><dd><p>A prefix that makes the rest of a line a comment.</p></dd><dt><code>delimiters</code></dt><dd><p>The strings that open and close a tag.</p></dd><dt><code>shortcuts</code></dt><dd><p>The indentation syntax&#x27;s shorthand prefixes and the attribute each one names: <code>.</code> writes a class, <code>#</code> an id, and a prefix of your own writes whatever attribute you give it.</p></dd></dl>
 </article>
-<article id="moonpug-template"><h3><span class="kind">struct</span> Template</h3>
+<article id="moonpug-template"><h3><span class="kind">type</span> Template</h3>
 <p>A compiled template, ready to render any number of times.</p>
-<pre class="sig"><code>pub struct Template {
-  // private fields
-}</code></pre>
+<pre class="sig"><code>type Template</code></pre>
 <div class="member" id="moonpug-template-name"><pre class="sig"><code>pub fn Template::name(Self) -&gt; String</code></pre><p>The name the template was compiled under.</p></div>
 <div class="member" id="moonpug-template-render"><pre class="sig"><code>pub fn[C : @json.ToJson] Template::render(Self, C) -&gt; String raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Render with a context of data: a <code>Json</code> object, or any value whose <code>to_json</code> gives one.</p></div>
 <div class="member" id="moonpug-template-render_values"><pre class="sig"><code>pub fn Template::render_values(Self, Map[String, @moonbitstack/moonpug/spec.Value]) -&gt; String raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Render with values that may hold functions and objects as well as data.</p></div>

@@ -1,10 +1,10 @@
 ///|
 /// A compiled template, ready to render any number of times.
-pub struct Template {
-  priv env : Env
-  priv name : String
-  priv format : Format
-  priv nodes : Array[@syntax.Node]
+struct Template {
+  env : Env
+  name : String
+  format : Format
+  nodes : Array[@syntax.Node]
 }
 
 ///|

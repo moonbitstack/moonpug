@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonpug"
 
 import {
@@ -42,9 +42,7 @@ pub fn unknown(String, String) -> @moonbitstack/moonpug/spec.Refused
 // Errors
 
 // Types and methods
-pub struct Env {
-  // private fields
-}
+type Env
 pub fn Env::add_filter(Self, String, (@moonbitstack/moonpug/spec.Call, @moonbitstack/moonpug/spec.Value, Array[@moonbitstack/moonpug/spec.Value], Map[String, @moonbitstack/moonpug/spec.Value]) -> @moonbitstack/moonpug/spec.Value raise @moonbitstack/moonpug/spec.Refused) -> Unit
 pub fn Env::add_global(Self, String, @moonbitstack/moonpug/spec.Value) -> Unit
 pub fn Env::add_host(Self, host? : @moonbitstack/moonpug/spec.Host) -> Unit
@@ -85,9 +83,7 @@ pub(all) struct Settings {
   limits : Limits
 }
 
-pub struct Template {
-  // private fields
-}
+type Template
 pub fn Template::name(Self) -> String
 pub fn[C : @json.ToJson] Template::render(Self, C) -> String raise @moonbitstack/moonpug/spec.Refused
 pub fn Template::render_values(Self, Map[String, @moonbitstack/moonpug/spec.Value]) -> String raise @moonbitstack/moonpug/spec.Refused

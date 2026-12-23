@@ -1,0 +1,15 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonpug/laws"
+
+// Values
+pub fn law_dedent_non_negative(Int32) -> Bool
+
+pub fn law_nest_depth_bounded(Int32, Int32) -> Bool
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

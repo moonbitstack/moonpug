@@ -1,6 +1,6 @@
 name = "moonbitstack/moonpug"
 
-version = "0.4.3"
+version = "0.5.0"
 
 readme = "README.md"
 
@@ -34,7 +34,9 @@ keywords = [
   "render",
   "renderer",
   "view",
-  "moonbit",
+  "tera",
+  "askama",
+  "handlebars",
 ]
 
 description = "A template engine for MoonBit: HTML, Pug and Markdown pages over one expression language."
@@ -42,11 +44,11 @@ description = "A template engine for MoonBit: HTML, Pug and Markdown pages over 
 source = "src"
 
 import {
-  "moonbitstack/moondate@0.2.3",
-  "moonbitstack/moonmd@0.2.2",
-  "moonbitstack/moonjson@0.5.5",
-  "moonbitstack/moonucd@0.2.2",
-  "moonbitstack/mooni18n@0.1.1",
+  "moonbitstack/moondate@0.3.0",
+  "moonbitstack/moonmd@0.3.0",
+  "moonbitstack/moonjson@0.6.0",
+  "moonbitstack/moonucd@0.3.0",
+  "moonbitstack/mooni18n@0.2.0",
 }
 
 preferred_target = "wasm-gc"

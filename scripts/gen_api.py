@@ -9,7 +9,7 @@ PACKAGES = [
     ("moonbitstack/moonpug/spec", "src/spec", "Values and the contract extensions build on: objects, filters, tests, refusals. The engine re-exports what a caller needs."),
     ("moonbitstack/moonpug/syntax", "src/syntax", "The tree and the readers, for a language of your own."),
 ]
-DECL = re.compile(r"^pub(?:\((?:all|open)\))?\s+(fn(?:\[[^\]]*\])?|let|struct|enum|suberror|trait|type)\s+([A-Za-z_][\w]*(?:::[A-Za-z_][\w]*)?)")
+DECL = re.compile(r"^(?:pub(?:\((?:all|open)\))?\s+)?(fn(?:\[[^\]]*\])?|let|struct|enum|suberror|trait|type)\s+([A-Za-z_][\w]*(?:::[A-Za-z_][\w]*)?)")
 
 
 def docs_of(folder):
@@ -59,7 +59,7 @@ def items_of(folder):
                 items.append((block[0], block[1], "\n".join(block[2]), None))
                 block = None
             continue
-        if not line.startswith("pub"):
+        if not (line.startswith("pub") or line.startswith("type ") or line.startswith("struct ")):
             continue
         m = re.match(r"pub(?:\((?:all|open)\))?\s+(struct|enum|suberror|trait)\s+(\w+)", line)
         if m and line.rstrip().endswith("{"):
@@ -80,7 +80,7 @@ def items_of(folder):
         if m:
             items.append(("let", m.group(1), line, None))
             continue
-        m = re.match(r"pub type (\w+)", line)
+        m = re.match(r"(?:pub\s+)?type (\w+)", line)
         if m:
             items.append(("type", m.group(1), line, None))
             continue

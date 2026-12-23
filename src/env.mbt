@@ -2,16 +2,16 @@
 /// Where templates come from and what they all see: the settings, the
 /// filters, tests and global values, the loader and the seams for
 /// translation and caching. Compiled templates are kept per environment.
-pub struct Env {
-  priv settings : Settings
-  priv filters : Map[String, @spec.Filter]
-  priv tests : Map[String, @spec.Test]
-  priv globals : Map[String, @spec.Value]
-  priv mut load : ((String) -> String?)?
-  priv langs : Map[String, Lang]
-  priv mut translate : ((String, String?, Int32?) -> String?)?
-  priv cache : ((String, () -> String raise @spec.Refused) -> String raise @spec.Refused)?
-  priv compiled : Map[String, Template]
+struct Env {
+  settings : Settings
+  filters : Map[String, @spec.Filter]
+  tests : Map[String, @spec.Test]
+  globals : Map[String, @spec.Value]
+  mut load : ((String) -> String?)?
+  langs : Map[String, Lang]
+  mut translate : ((String, String?, Int32?) -> String?)?
+  cache : ((String, () -> String raise @spec.Refused) -> String raise @spec.Refused)?
+  compiled : Map[String, Template]
 }
 
 ///|
