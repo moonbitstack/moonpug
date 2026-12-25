@@ -457,6 +457,7 @@ pub fn read_braces(
     ),
     at: 0,
     body: (p, ends) => brace_body(p, ends, reading),
+    tags: reading.tags,
   }
   let nodes = brace_body(parser, [], reading)
   if !(parser.current().tok is Eof) {

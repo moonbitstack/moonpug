@@ -119,6 +119,8 @@ pub type Filter = (Call, Value, Array[Value], Map[String, Value]) -> Value raise
 
 pub type Func = (Call, Array[Value], Map[String, Value]) -> Value raise Refused
 
+pub type Tag = (Call, Array[Value], Map[String, Value], String) -> String raise Refused
+
 pub type Test = (Call, Value, Array[Value]) -> Bool raise Refused
 
 // Traits

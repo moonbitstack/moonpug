@@ -71,6 +71,7 @@ fn Run::file_blocks(
       | FilterBlock(_, body)
       | Show(_, body)
       | Once(_, body)
+      | CustomTag(_, _, body)
       | Comment(body) => self.file_blocks(body, template, reading)
       Element(el) => self.file_blocks(el.body, template, reading)
       Stretch(inner, body) => self.file_blocks(body, template, Some(inner))

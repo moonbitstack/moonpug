@@ -9,6 +9,7 @@ struct Env {
   globals : Map[String, @spec.Value]
   mut load : ((String) -> String?)?
   langs : Map[String, Lang]
+  tags : Map[String, (Bool, @spec.Tag)]
   mut translate : ((String, String?, Int32?) -> String?)?
   cache : ((String, () -> String raise @spec.Refused) -> String raise @spec.Refused)?
   compiled : Map[String, Template]
@@ -34,6 +35,7 @@ pub fn Env::new(
     tests: @defaults.tests(),
     globals: @defaults.globals(),
     langs: Map([]),
+    tags: Map([]),
     load,
     translate,
     cache,
@@ -87,6 +89,20 @@ pub fn Env::add_test(self : Env, name : String, test_ : @spec.Test) -> Unit {
 /// a function is `Value::func(name, …)`.
 pub fn Env::add_global(self : Env, name : String, value : @spec.Value) -> Unit {
   self.globals[name] = value
+}
+
+///|
+/// Register a DIY custom statement tag `{% name ... %}` (inline by default,
+/// or closed by `{% end<name> %}` when `block=true`) across both brace and
+/// indentation frontends.
+pub fn Env::add_tag(
+  self : Env,
+  name : String,
+  block~ : Bool = false,
+  tag : @spec.Tag,
+) -> Unit {
+  self.tags[name] = (block, tag)
+  self.compiled.clear()
 }
 
 ///|
@@ -157,6 +173,7 @@ pub fn Env::compile(
     safe: chosen.safe,
     shortcuts: settings.shortcuts,
     langs: n => self.langs.get(n),
+    tags: n => self.tags.get(n).map(pair => pair.0),
   }
   let nodes = [
     @syntax.Node::Stretch(reading, @syntax.read(source.to_owned(), reading)),

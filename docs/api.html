@@ -34,6 +34,7 @@
 <a href="#moonpug-template">Template</a>
 <a href="#moonpug-filter">Filter</a>
 <a href="#moonpug-func">Func</a>
+<a href="#moonpug-tag">Tag</a>
 <a href="#moonpug-test">Test</a>
 <a href="#moonpug-functions">Functions</a>
 <a href="#moonpug-values">Values</a>
@@ -46,6 +47,7 @@
 <a href="#spec-value">Value</a>
 <a href="#spec-filter">Filter</a>
 <a href="#spec-func">Func</a>
+<a href="#spec-tag">Tag</a>
 <a href="#spec-test">Test</a>
 <a href="#spec-object">Object</a>
 <a href="#spec-templateengine">TemplateEngine</a>
@@ -94,6 +96,7 @@ pub using @syntax {type Reading}</code></pre>
 <div class="member" id="moonpug-env-add_global"><pre class="sig"><code>pub fn Env::add_global(Self, String, @moonbitstack/moonpug/spec.Value) -&gt; Unit</code></pre><p>Make a value visible to every template, replacing any of the same name; a function is <code>Value::func(name, …)</code>.</p></div>
 <div class="member" id="moonpug-env-add_host"><pre class="sig"><code>pub fn Env::add_host(Self, host? : @moonbitstack/moonpug/spec.Host) -&gt; Unit</code></pre><p>Register what a template asks of the program around it: an address by name, where its files sit, the token a form carries, and the clock. Each seam that is given becomes a global of the same name; one that is not stays undefined.</p></div>
 <div class="member" id="moonpug-env-add_lang"><pre class="sig"><code>pub fn Env::add_lang(Self, @syntax.Lang) -&gt; Unit</code></pre><p>Register a language under its name and aliases, replacing any that answer to the same; <code>Format.lang</code> and <code>{% block lang=… %}</code> find it.</p></div>
+<div class="member" id="moonpug-env-add_tag"><pre class="sig"><code>pub fn Env::add_tag(Self, String, block? : Bool, (@moonbitstack/moonpug/spec.Call, Array[@moonbitstack/moonpug/spec.Value], Map[String, @moonbitstack/moonpug/spec.Value], String) -&gt; String raise @moonbitstack/moonpug/spec.Refused) -&gt; Unit</code></pre><p>Register a DIY custom statement tag <code>{% name ... %}</code> (inline by default, or closed by <code>{% end&lt;name&gt; %}</code> when <code>block=true</code>) across both brace and indentation frontends.</p></div>
 <div class="member" id="moonpug-env-add_test"><pre class="sig"><code>pub fn Env::add_test(Self, String, (@moonbitstack/moonpug/spec.Call, @moonbitstack/moonpug/spec.Value, Array[@moonbitstack/moonpug/spec.Value]) -&gt; Bool raise @moonbitstack/moonpug/spec.Refused) -&gt; Unit</code></pre><p>Register a test, replacing any of the same name.</p></div>
 <div class="member" id="moonpug-env-compile"><pre class="sig"><code>pub fn Env::compile(Self, StringView, name? : String, format? : Format) -&gt; Template raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Read a source into a template. A <code>name</code> picks the format by its extension and appears in errors; <code>format</code> overrides either.</p></div>
 <div class="member" id="moonpug-env-has_template"><pre class="sig"><code>pub fn Env::has_template(Self, String) -&gt; Bool</code></pre><p>Reports whether a named template is compiled or available from the loader.</p></div>
@@ -152,6 +155,10 @@ pub using @syntax {type Reading}</code></pre>
 <article id="moonpug-func"><h3><span class="kind">type</span> Func</h3>
 
 <pre class="sig"><code>pub type Func = (@moonbitstack/moonpug/spec.Call, Array[@moonbitstack/moonpug/spec.Value], Map[String, @moonbitstack/moonpug/spec.Value]) -&gt; @moonbitstack/moonpug/spec.Value raise @moonbitstack/moonpug/spec.Refused</code></pre>
+</article>
+<article id="moonpug-tag"><h3><span class="kind">type</span> Tag</h3>
+
+<pre class="sig"><code>pub type Tag = (@moonbitstack/moonpug/spec.Call, Array[@moonbitstack/moonpug/spec.Value], Map[String, @moonbitstack/moonpug/spec.Value], String) -&gt; String raise @moonbitstack/moonpug/spec.Refused</code></pre>
 </article>
 <article id="moonpug-test"><h3><span class="kind">type</span> Test</h3>
 
@@ -268,6 +275,10 @@ pub using @syntax {type Reading}</code></pre>
 <article id="spec-func"><h3><span class="kind">type</span> Func</h3>
 <p>What a function receives: what the engine knows about the render in flight, positional arguments, named arguments.</p>
 <pre class="sig"><code>pub type Func = (Call, Array[Value], Map[String, Value]) -&gt; Value raise Refused</code></pre>
+</article>
+<article id="spec-tag"><h3><span class="kind">type</span> Tag</h3>
+<p>Custom template tag handler invoked for user-registered <code>{% name ... %}</code> inline or block tags. Receives the render <code>Call</code>, positional arguments, keyword arguments, and rendered inner body (empty for inline tags).</p>
+<pre class="sig"><code>pub type Tag = (Call, Array[Value], Map[String, Value], String) -&gt; String raise Refused</code></pre>
 </article>
 <article id="spec-test"><h3><span class="kind">type</span> Test</h3>
 <p>A test: the value left of <code>is</code>, the arguments after the name.</p>
@@ -440,6 +451,7 @@ pub using @syntax {type Reading}</code></pre>
   Debug
   Show(Expr, Array[Node])
   Once(Expr?, Array[Node])
+  CustomTag(String, Array[Arg], Array[Node])
   TransOut(Trans)
   Break
   Continue
@@ -498,8 +510,9 @@ pub using @syntax {type Reading}</code></pre>
   mut tokens : Array[Token]
   mut at : Int32
   body : (Parser, Array[String]) -&gt; Array[Node] raise @spec.Refused
+  tags : (String) -&gt; Bool?
 }</code></pre>
-<dl class="fields"><dt><code>body</code></dt><dd><p>Read nodes until one of the end tags; on return the current token is the end tag&#x27;s name.</p></dd></dl>
+<dl class="fields"><dt><code>body</code></dt><dd><p>Read nodes until one of the end tags; on return the current token is the end tag&#x27;s name.</p></dd><dt><code>tags</code></dt><dd><p>Lookup custom registered tags: <code>Some(true)</code> for block tag (<code>end&lt;name&gt;</code>), <code>Some(false)</code> for inline tag, <code>None</code> for unknown statement.</p></dd></dl>
 <div class="member" id="syntax-parser-current"><pre class="sig"><code>pub fn Parser::current(Self) -&gt; Token</code></pre></div>
 <div class="member" id="syntax-parser-expect"><pre class="sig"><code>pub fn Parser::expect(Self, Tok) -&gt; Unit raise @spec.Refused</code></pre></div>
 <div class="member" id="syntax-parser-fail"><pre class="sig"><code>pub fn Parser::fail(Self, String) -&gt; @spec.Refused</code></pre></div>
@@ -530,6 +543,7 @@ pub using @syntax {type Reading}</code></pre>
   safe : Bool
   shortcuts : Map[String, String]
   langs : (String) -&gt; Lang?
+  tags : (String) -&gt; Bool?
 }</code></pre>
 <dl class="fields"><dt><code>safe</code></dt><dd><p>Whether HTML written by the template&#x27;s author is written as it is. Off, a converter escapes it, as a Markdown page leaves <code>html: false</code>.</p></dd></dl>
 <div class="member" id="syntax-reading-allows"><pre class="sig"><code>pub fn Reading::allows(Self, Lang) -&gt; Bool</code></pre><p>Whether a block in <code>inner</code> is read inside this stretch. A forced stretch reads its own language and, outside HTML, HTML; any other block stays text, markers and all.</p></div>

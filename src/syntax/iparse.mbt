@@ -70,6 +70,7 @@ fn PugParser::src(self : PugParser, src : Src) -> Parser raise @spec.Refused {
     ),
     at: 0,
     body: no_body,
+    tags: self.reading.tags,
   }
 }
 
@@ -737,6 +738,7 @@ fn PugParser::statement(
     tokens,
     at: 1,
     body: (p, ends) => self.statement_body(p, ends),
+    tags: self.reading.tags,
   }
   let nodes = parser.parse_statement()
   parser.expect(BlockEnd)
@@ -876,6 +878,7 @@ fn PugParser::trans(
     tokens,
     at: 1,
     body: no_body,
+    tags: self.reading.tags,
   }
   let nodes = parser.parse_statement()
   parser.expect(BlockEnd)

@@ -191,6 +191,7 @@ pub(all) enum Node {
   Debug
   Show(Expr, Array[Node])
   Once(Expr?, Array[Node])
+  CustomTag(String, Array[Arg], Array[Node])
   TransOut(Trans)
   Break
   Continue

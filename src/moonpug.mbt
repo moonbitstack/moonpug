@@ -12,6 +12,7 @@ pub using @spec {
   type Filter,
   type Test,
   type Func,
+  type Tag,
   escape,
   invalid,
   unknown,

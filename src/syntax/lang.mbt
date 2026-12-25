@@ -31,6 +31,7 @@ pub(all) struct Reading {
   safe : Bool
   shortcuts : Map[String, String]
   langs : (String) -> Lang?
+  tags : (String) -> Bool?
 }
 
 ///|

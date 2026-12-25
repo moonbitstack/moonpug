@@ -171,6 +171,14 @@ fn reads(nodes : Array[@syntax.Node], name : String) -> Bool {
           }
           walk(b)
         }
+        CustomTag(_, args, b) => {
+          args.each(a => {
+            match a {
+              Pos(e) | Named(_, e) | Spread(e) | SpreadNamed(e) => expr(e)
+            }
+          })
+          walk(b)
+        }
         TransOut(t) => t.vars.each(v => expr(v.1))
         Element(el) => {
           expr(el.tag)

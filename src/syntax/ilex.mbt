@@ -1307,7 +1307,13 @@ fn is_punctuator(unit : Int32) -> Bool {
 fn whole_expression(text : String, template : String) -> Bool {
   let parsed = try {
     let tokens = lex_expression(text, template)
-    let parser : Parser = { template, tokens, at: 0, body: no_body, }
+    let parser : Parser = {
+      template,
+      tokens,
+      at: 0,
+      body: no_body,
+      tags: _ => None,
+    }
     ignore(parser.parse_expression())
     parser.current().tok is Eof
   } catch {

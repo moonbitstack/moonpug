@@ -2,6 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 ///|
+/// Custom template tag handler invoked for user-registered `{% name ... %}`
+/// inline or block tags. Receives the render `Call`, positional arguments,
+/// keyword arguments, and rendered inner body (empty for inline tags).
+pub type Tag = (Call, Array[Value], Map[String, Value], String) -> String raise Refused
+
+///|
 /// Open template engine contract allowing upper frameworks to swap template engines without changing call sites.
 pub(open) trait TemplateEngine {
   fn render_values(Self, String, Map[String, Value]) -> String raise Refused

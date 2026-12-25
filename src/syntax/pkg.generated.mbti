@@ -143,6 +143,7 @@ pub(all) enum Node {
   Debug
   Show(Expr, Array[Node])
   Once(Expr?, Array[Node])
+  CustomTag(String, Array[Arg], Array[Node])
   TransOut(Trans)
   Break
   Continue
@@ -195,6 +196,7 @@ pub(all) struct Parser {
   mut tokens : Array[Token]
   mut at : Int32
   body : (Parser, Array[String]) -> Array[Node] raise @spec.Refused
+  tags : (String) -> Bool?
 }
 pub fn Parser::current(Self) -> Token
 pub fn Parser::expect(Self, Tok) -> Unit raise @spec.Refused
@@ -225,6 +227,7 @@ pub(all) struct Reading {
   safe : Bool
   shortcuts : Map[String, String]
   langs : (String) -> Lang?
+  tags : (String) -> Bool?
 }
 pub fn Reading::allows(Self, Lang) -> Bool
 pub fn Reading::block(Self, String, String, Bool?, Int32) -> Array[Node] raise @spec.Refused

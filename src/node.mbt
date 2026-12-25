@@ -203,6 +203,22 @@ fn Run::run_node(self : Run, node : @syntax.Node) -> Unit raise @spec.Refused {
         }
       }
     }
+    CustomTag(name, args, body) =>
+      match self.env.tags.get(name) {
+        Some((is_block, handler)) => {
+          let (pos, named) = self.eval_args(args)
+          let inner = if is_block {
+            self.capture(() => self.run_nodes(body))
+          } else {
+            ""
+          }
+          let rendered = handler(self.call, pos, named, inner)
+          if !self.extended {
+            self.write(rendered)
+          }
+        }
+        None => raise @spec.unknown("tag", name)
+      }
     TransOut(t) => self.trans(t)
     Break => self.braking = true
     Continue => self.skipping = true

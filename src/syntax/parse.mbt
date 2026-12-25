@@ -9,6 +9,9 @@ pub(all) struct Parser {
   /// Read nodes until one of the end tags; on return the current token is
   /// the end tag's name.
   body : (Parser, Array[String]) -> Array[Node] raise @spec.Refused
+  /// Lookup custom registered tags: `Some(true)` for block tag (`end<name>`),
+  /// `Some(false)` for inline tag, `None` for unknown statement.
+  tags : (String) -> Bool?
 }
 
 ///|
@@ -752,12 +755,39 @@ pub fn Parser::parse_statement(
     }
     "trans" => self.parse_trans()
     _ =>
-      raise Syntax(
-        template=self.template,
-        line=token.line,
-        column=token.column,
-        reason="unknown statement \{word}",
-      )
+      match (self.tags)(word) {
+        Some(is_block) => {
+          let args : Array[Arg] = []
+          while self.current().tok != BlockEnd && !self.is_op(":") {
+            if !args.is_empty() {
+              self.expect_op(",")
+              if self.current().tok == BlockEnd || self.is_op(":") {
+                break
+              }
+            }
+            if self.current().tok is Name(k) && self.look().tok is Op("=") {
+              ignore(self.next())
+              ignore(self.next())
+              args.push(Named(k, self.parse_expression()))
+            } else {
+              args.push(Pos(self.parse_expression()))
+            }
+          }
+          let body = if is_block {
+            self.statements(["end" + word], drop=true)
+          } else {
+            []
+          }
+          CustomTag(word, args, body)
+        }
+        None =>
+          raise Syntax(
+            template=self.template,
+            line=token.line,
+            column=token.column,
+            reason="unknown statement \{word}",
+          )
+      }
   }
   [Line(token.line), node]
 }
