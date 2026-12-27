@@ -9,19 +9,22 @@ priv struct Frame {
 }
 
 ///|
-/// One render in flight: the output, the scopes, the block definitions the
-/// inheritance chain filed, and where in which template it stands.
+/// One render in flight: the output sink, the scopes, the block definitions
+/// the inheritance chain filed, and where in which template it stands.
 priv struct Run {
   env : Env
   mut call : @spec.Call
-  mut out : StringBuilder
+  mut sink : &@spec.RenderSink
   mut written : Int32
   mut scopes : Array[Map[String, @spec.Value]]
   mut template : String
   mut line : Int32
+  mut column : Int32
   mut terse : Bool
   mut xml : Bool
   depth : Ref[Int32]
+  loop_iters : Ref[Int32]
+  macro_calls : Ref[Int32]
   once : Map[String, String]
   mut blocks : Map[String, Array[Frame]]
   mut braking : Bool
@@ -37,6 +40,10 @@ priv struct Run {
   mut at_line_start : Bool
   /// The language the output being written is read in.
   mut current : Reading?
+  /// Active HTML5 lexical context scanner for context-sensitive escaping.
+  mut scanner : HtmlScanner
+  /// Whether HTML5 context-sensitive escaping is enabled for the active stretch.
+  mut context_aware : Bool
 }
 
 ///|
@@ -45,18 +52,23 @@ fn Run::new(
   template : String,
   autoescape : Bool,
   context : Map[String, @spec.Value],
+  sink : &@spec.RenderSink,
+  context_aware~ : Bool = true,
 ) -> Run {
   {
     env,
     call: env.call(autoescape),
-    out: StringBuilder(),
+    sink,
     written: 0,
     scopes: [context],
     template,
     line: 1,
+    column: 0,
     terse: false,
     xml: false,
     depth: Ref(0),
+    loop_iters: Ref(0),
+    macro_calls: Ref(0),
     once: Map([]),
     blocks: Map([]),
     braking: false,
@@ -66,6 +78,8 @@ fn Run::new(
     slots: [],
     at_line_start: true,
     current: None,
+    scanner: HtmlScanner::new(),
+    context_aware,
   }
 }
 
@@ -142,22 +156,26 @@ fn Run::capture(
   self : Run,
   body : () -> Unit raise @spec.Refused,
 ) -> String raise @spec.Refused {
-  let outer = self.out
+  let outer = self.sink
   let written = self.written
   let extended = self.extended
   let at_line_start = self.at_line_start
-  self.out = StringBuilder()
+  let scanner = self.scanner
+  let buf = StringBuilder()
+  self.sink = buf
   self.written = 0
   self.extended = false
   self.at_line_start = true
+  self.scanner = HtmlScanner::new()
   defer {
-    self.out = outer
+    self.sink = outer
     self.written = written
     self.extended = extended
     self.at_line_start = at_line_start
+    self.scanner = scanner
   }
   body()
-  self.out.to_string()
+  buf.to_string()
 }
 
 ///|
@@ -178,34 +196,84 @@ fn Run::leave(self : Run) -> Unit {
 }
 
 ///|
-/// Write output, refused past what one render may write. The count is of
-/// code units, which is a character for everything in the basic plane.
-fn Run::write(self : Run, text : String) -> Unit raise @spec.Refused {
-  self.written += text.length()
-  let limit = self.env.settings.limits.write
-  if self.written > limit {
+/// Count one loop iteration, refused immediately past `Limits.loop_iters`.
+fn Run::tick_loop(self : Run) -> Unit raise @spec.Refused {
+  self.loop_iters.val += 1
+  let limit = self.env.settings.limits.loop_iters
+  if self.loop_iters.val > limit {
     raise Exceeded(
       template=self.template,
       line=self.line,
       limit~,
-      got=self.written,
+      got=self.loop_iters.val,
     )
-  }
-  self.out.write_string(text)
-  if !text.is_empty() {
-    self.at_line_start = text.code_unit_at(text.length() - 1) == '\n'
   }
 }
 
 ///|
-/// Write a value as output: escaped when escaping is on and it is not
-/// already safe.
+/// Count one macro/mixin invocation, refused immediately past `Limits.macro_calls`.
+fn Run::tick_macro(self : Run) -> Unit raise @spec.Refused {
+  self.macro_calls.val += 1
+  let limit = self.env.settings.limits.macro_calls
+  if self.macro_calls.val > limit {
+    raise Exceeded(
+      template=self.template,
+      line=self.line,
+      limit~,
+      got=self.macro_calls.val,
+    )
+  }
+}
+
+///|
+/// Write output directly to the active `RenderSink`, refused immediately past
+/// `Limits.write` without allocating the full oversized output.
+fn Run::write(self : Run, text : String) -> Unit raise @spec.Refused {
+  if text.is_empty() {
+    return
+  }
+  let next = self.written + text.length()
+  let limit = self.env.settings.limits.write
+  if next > limit {
+    raise Exceeded(template=self.template, line=self.line, limit~, got=next)
+  }
+  self.written = next
+  self.sink.write_str(text[:])
+  self.at_line_start = text.code_unit_at(text.length() - 1) == '\n'
+}
+
+///|
+/// Write static template markup, advancing the HTML5 context scanner and
+/// auto-injecting CSP `nonce` on `<script>`/`<style>` when configured.
+fn Run::write_literal(self : Run, text : String) -> Unit raise @spec.Refused {
+  if self.context_aware && self.autoescape() {
+    let processed = self.scanner.feed_literal(text, self.env.csp_nonce)
+    self.write(processed)
+  } else {
+    self.write(text)
+  }
+}
+
+///|
+/// Write a value as output: context-sensitively escaped when escaping is on
+/// and it is not already safe `Markup`.
 fn Run::emit(self : Run, value : @spec.Value) -> Unit raise @spec.Refused {
   match value {
-    Markup(s) => self.write(s)
+    Markup(s) => {
+      if self.context_aware {
+        self.scanner.note_dynamic(s)
+      }
+      self.write(s)
+    }
     _ => {
       let text = self.call.text(value)
-      self.write(if self.autoescape() { @spec.escape(text) } else { text })
+      if !self.autoescape() {
+        self.write(text)
+      } else if self.context_aware {
+        self.write(self.scanner.escape_dynamic(text))
+      } else {
+        self.write(@spec.escape(text))
+      }
     }
   }
 }

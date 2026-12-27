@@ -7,12 +7,13 @@ struct Env {
   filters : Map[String, @spec.Filter]
   tests : Map[String, @spec.Test]
   globals : Map[String, @spec.Value]
-  mut load : ((String) -> String?)?
+  mut loader : &@spec.Loader?
   langs : Map[String, Lang]
   tags : Map[String, (Bool, @spec.Tag)]
   mut translate : ((String, String?, Int32?) -> String?)?
   cache : ((String, () -> String raise @spec.Refused) -> String raise @spec.Refused)?
-  compiled : Map[String, Template]
+  mut csp_nonce : (() -> String)?
+  compiled : Map[String, (String, Template)]
 }
 
 ///|
@@ -26,9 +27,15 @@ struct Env {
 pub fn Env::new(
   settings~ : Settings = settings,
   load? : (String) -> String?,
+  loader? : &@spec.Loader,
   translate? : (String, String?, Int32?) -> String?,
   cache? : (String, () -> String raise @spec.Refused) -> String raise @spec.Refused,
 ) -> Env {
+  let active_loader : &@spec.Loader? = match (loader, load) {
+    (Some(l), _) => Some(l)
+    (None, Some(f)) => Some(@spec.FuncLoader::new(f))
+    (None, None) => None
+  }
   let env = {
     settings,
     filters: @defaults.filters(),
@@ -36,9 +43,10 @@ pub fn Env::new(
     globals: @defaults.globals(),
     langs: Map([]),
     tags: Map([]),
-    load,
+    loader: active_loader,
     translate,
     cache,
+    csp_nonce: None,
     compiled: Map([]),
   }
   for lang in [@syntax.html, @syntax.markdown, @syntax.pug] {
@@ -56,6 +64,24 @@ pub fn Env::add_host(self : Env, host~ : Host = host) -> Unit {
   for name, value in @defaults.host_globals(host) {
     self.globals[name] = value
   }
+  if host.csp_nonce is Some(nonce) {
+    self.csp_nonce = Some(nonce)
+  }
+}
+
+///|
+/// Attach an open `Loader` implementation (`MapLoader`, `PrefixLoader`,
+/// `ChainLoader`, or custom) to this environment, clearing compiled cache.
+pub fn Env::with_loader(self : Env, loader : &@spec.Loader) -> Env {
+  self.loader = Some(loader)
+  self.compiled.clear()
+  self
+}
+
+///|
+/// Return the currently configured `Loader`, if any, for diagnostics or lookup.
+pub fn Env::loader(self : Env) -> &@spec.Loader? {
+  self.loader
 }
 
 ///|
@@ -108,7 +134,7 @@ pub fn Env::add_tag(
 ///|
 /// Replaces the dynamic template loader and clears compiled template cache.
 pub fn Env::set_loader(self : Env, load : (String) -> String?) -> Unit {
-  self.load = Some(load)
+  self.loader = Some(@spec.FuncLoader::new(load))
   self.compiled.clear()
 }
 
@@ -129,7 +155,12 @@ pub impl @spec.TemplateEngine for Env with fn render_source(
 ///|
 /// Reports whether a named template is compiled or available from the loader.
 pub fn Env::has_template(self : Env, name : String) -> Bool {
-  self.compiled.contains(name) || self.source(name) is Some(_)
+  let safe = @spec.sanitize_template_name(name) catch { _ => return false }
+  self.compiled.contains(safe) ||
+  (match self.loader {
+    Some(l) => l.get_source(safe) is Some(_)
+    None => false
+  })
 }
 
 ///|
@@ -175,10 +206,15 @@ pub fn Env::compile(
     langs: n => self.langs.get(n),
     tags: n => self.tags.get(n).map(pair => pair.0),
   }
-  let nodes = [
-    @syntax.Node::Stretch(reading, @syntax.read(source.to_owned(), reading)),
-  ]
-  { env: self, name: template, format: chosen, nodes, }
+  let parsed = @syntax.read(source.to_owned(), reading)
+  let raw_nodes = [@syntax.Node::Stretch(reading, parsed)]
+  let optimized = optimize_nodes(
+    parsed,
+    chosen.autoescape,
+    allow_const_out=lang.finish is None,
+  )
+  let nodes = [@syntax.Node::Stretch(reading, optimized)]
+  { env: self, name: template, format: chosen, nodes, raw_nodes, }
 }
 
 ///|
@@ -192,24 +228,34 @@ pub fn Env::template(self : Env, name : String) -> Template raise @spec.Refused 
 
 ///|
 fn Env::find(self : Env, name : String) -> Template? raise @spec.Refused {
-  match self.compiled.get(name) {
-    Some(t) => Some(t)
-    None =>
-      match self.source(name) {
-        Some(source) => {
-          let t = self.compile(source, name~)
-          self.compiled[name] = t
+  let safe = @spec.sanitize_template_name(name)
+  match (self.compiled.get(safe), self.loader) {
+    (Some((fp, tpl)), Some(l)) if l.is_up_to_date(safe, fp) => return Some(tpl)
+    (Some((_, tpl)), None) => return Some(tpl)
+    _ => ()
+  }
+  match self.loader {
+    Some(l) =>
+      match l.get_source(safe) {
+        Some(src) => {
+          let t = self.compile(src.source, name=safe)
+          self.compiled[safe] = (src.fingerprint, t)
           Some(t)
         }
         None => None
       }
+    None => None
   }
 }
 
 ///|
-fn Env::source(self : Env, name : String) -> String? {
-  match self.load {
-    Some(load) => load(name)
+fn Env::source_checked(
+  self : Env,
+  name : String,
+) -> String? raise @spec.Refused {
+  let safe = @spec.sanitize_template_name(name)
+  match self.loader {
+    Some(l) => l.get_source(safe).map(s => s.source)
     None => None
   }
 }

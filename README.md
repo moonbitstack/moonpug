@@ -236,6 +236,7 @@ let host : @moonpug.Host = {
   media_prefix: Some(() => "/media/"),
   csrf_token: Some(() => forms.token()),
   now: Some(() => clock.now_iso()),
+  csp_nonce: Some(() => request.nonce()),
 }
 @moonpug.Env::new().add_host(host~)
 ```
@@ -247,6 +248,7 @@ let host : @moonpug.Host = {
 | `media_prefix()` | where uploaded files are served from |
 | `csrf_token()` | the token a form carries, as markup |
 | `now(format)` | the moment, in the date-format letters |
+| `csp_nonce()` | per-request CSP nonce, also auto-injected onto `<script>` and `<style>` tags |
 
 `now` takes the time as ISO 8601 text and applies the format letters here, so the program only says what time it is. Anything else a template needs goes through `add_global`, which takes any `Value::func`.
 
@@ -280,8 +282,8 @@ Then `{% block lang=csv %}` and `Format.lang = "csv"` both work. A language whos
 | `Format` | `lang`, `autoescape`, `safe`, `trim_blocks`, `lstrip_blocks`, `keep_trailing_newline` | `html`, `pug`, `markdown`, `text` |
 | `Settings` | `format`, `formats`, `force`, `undefined`, `line_statement`, `line_comment`, `delimiters`, `shortcuts`, `limits` | `settings` |
 | `Delimiters` | `variable_start`, `variable_end`, `block_start`, `block_end`, `comment_start`, `comment_end` | `delimiters` |
-| `Limits` | `depth` (1000), `range` (100 000), `write` (8 MiB) | `limits` |
-| `Host` | `url`, `asset`, `asset_prefix`, `media_prefix`, `csrf_token`, `now` | `host` (all `None`) |
+| `Limits` | `depth` (1000), `range` (100 000), `write` (8 MiB), `loop_iters` (100 000), `macro_calls` (10 000) | `limits` |
+| `Host` | `url`, `asset`, `asset_prefix`, `media_prefix`, `csrf_token`, `now`, `csp_nonce` | `host` (all `None`) |
 
 `undefined` is `Strict` by default: a missing name is refused, except where a template asks `is defined` or gives a `default`. `Lenient` prints it as nothing; `Chainable` also lets its attributes be missing. `safe` is about HTML the template's author wrote: on, a converter escapes it, as Markdown readers read a page with `html: false`; `{% block lang=md safe=false %}` turns it off for one stretch.
 
@@ -334,6 +336,44 @@ Every refusal is a `Refused` and names the template and line:
 
 ```text
 page.html:3: price is undefined
+```
+
+`Refused::error_class()` maps `Syntax`/`Unknown`/`Invalid` to `@moonward.ErrorClass::Refused` and `Exceeded` to `Exceeded`. `Refused::format_diagnostic(loader?)` formats source-snippet caret highlighting and cross-template call stacks (`extends` → `include` → `macro`), and `Refused` implements `ToJson`.
+
+## Security, streaming, partial blocks and compile-time codegen
+
+### Context-sensitive XSS auto-escaping and CSP nonce
+
+When autoescaping is on, HTML and Pug templates track the active `EscapeContext` (`HtmlText`, `HtmlAttrQuoted`, `HtmlAttrUnquoted`, `UrlHrefSrc`, `JsLiteral`, `CssValue`, `RawText`): URL attributes (`href`, `src`, `action`, etc.) enforce a scheme whitelist (`http`, `https`, `mailto`, `tel`, `ftp`, `ftps`, or relative) and rewrite `javascript:`/`vbscript:`/`data:` payloads (including whitespace/control obfuscation) to `#ZmoonpugZ`; `<script>` values escape `<`, `>`, `&`, `\u2028`, `\u2029`; `<style>` values neutralize dangerous CSS expressions.
+
+```moonbit
+let safe_link = @moonpug.render("<a href=\"{{ u }}\">go</a>", { "u": "javascript:alert(1)" })
+assert_eq(safe_link, "<a href=\"#ZmoonpugZ\">go</a>")
+```
+
+### Streaming `RenderSink`, HTMX `render_block` and sandboxed `Loader`s
+
+`Template::render_to(&RenderSink, ctx)` streams chunks directly into `StringBuilder`, `@buffer.Buffer`, `StringSink`, `BufferSink`, `CallbackSink`, or any custom `RenderSink`, aborting in-loop the moment `Limits.write` is reached. `Template::render_block` evaluates top-level `set`/`macro`/`extends` setup and renders only the target inherited `block` subtree. `MapLoader`, `PrefixLoader` and `ChainLoader` enforce `@moonglob.jail_resolve` to reject `../` traversal and absolute/drive paths.
+
+```moonbit
+let loader = @moonpug.MapLoader::from_array([
+  ("base.html", "<main>{% block rows %}{% endblock %}</main>"),
+  ("list.html", "{% extends 'base.html' %}{% block rows %}<li>{{ item }}</li>{% endblock %}"),
+])
+let env_s = @moonpug.Env::new().with_loader(loader)
+let list_tpl = env_s.template("list.html")
+assert_eq(list_tpl.render_block("rows", { "item": "ok" }), "<li>ok</li>")
+assert_eq(list_tpl.undeclared_variables(), ["item"])
+assert_eq(list_tpl.referenced_templates(), ["base.html"])
+```
+
+### Compile-time `#pug.template` and `#pug.embed` (`src/cmd/pug`)
+
+The native generator `src/cmd/pug` reads `#pug.template(path="...", format?)` / `#pug.template(source="...")` and `#pug.embed(dir="...")` annotations via `moonast`, validates template variables against struct fields and embedded directory syntax at build time, and emits zero-boxing typed `render_to(&RenderSink)` and zero-FS `EmbeddedLoader` `.g.mbt` files (with `--check` freshness gating):
+
+```bash
+moon run src/cmd/pug -- src/views.mbt -o src/views.g.mbt
+moon run src/cmd/pug -- src/views.mbt -o src/views.g.mbt --check
 ```
 
 ## Conformance

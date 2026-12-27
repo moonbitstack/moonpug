@@ -5,6 +5,7 @@ struct Template {
   name : String
   format : Format
   nodes : Array[@syntax.Node]
+  raw_nodes : Array[@syntax.Node]
 }
 
 ///|
@@ -14,21 +15,50 @@ pub fn Template::name(self : Template) -> String {
 }
 
 ///|
+fn Template::is_context_aware(self : Template) -> Bool {
+  self.format.autoescape &&
+  (
+    self.format.lang == "html" ||
+    self.format.lang == "pug" ||
+    self.format.lang == "pg"
+  )
+}
+
+///|
+fn[C : ToJson] context_values(
+  name : String,
+  context : C,
+) -> Map[String, @spec.Value] raise @spec.Refused {
+  match @spec.Value::of_json(Json(context)) {
+    Dict(fields) => fields
+    other =>
+      raise Invalid(
+        template=name,
+        line=0,
+        reason="the context must be a mapping, not \{other.kind()}",
+      )
+  }
+}
+
+///|
 /// Render with a context of data: a `Json` object, or any value whose
 /// `to_json` gives one.
 pub fn[C : ToJson] Template::render(
   self : Template,
   context : C,
 ) -> String raise @spec.Refused {
-  match @spec.Value::of_json(Json(context)) {
-    Dict(fields) => self.render_values(fields)
-    other =>
-      raise Invalid(
-        template=self.name,
-        line=0,
-        reason="the context must be a mapping, not \{other.kind()}",
-      )
-  }
+  self.render_values(context_values(self.name, context))
+}
+
+///|
+/// Stream rendered output incrementally into `sink`, enforcing `Limits.write`
+/// in-loop before emitting overflowing chunks.
+pub fn[C : ToJson] Template::render_to(
+  self : Template,
+  sink : &@spec.RenderSink,
+  context : C,
+) -> Unit raise @spec.Refused {
+  self.render_values_to(sink, context_values(self.name, context))
 }
 
 ///|
@@ -37,10 +67,106 @@ pub fn Template::render_values(
   self : Template,
   values : Map[String, @spec.Value],
 ) -> String raise @spec.Refused {
-  let run = Run::new(self.env, self.name, self.format.autoescape, values.copy())
+  let out = StringBuilder()
+  self.render_values_to(out, values)
+  out.to_string()
+}
+
+///|
+/// Stream rendered output with explicit `Value` bindings directly into `sink`.
+pub fn Template::render_values_to(
+  self : Template,
+  sink : &@spec.RenderSink,
+  values : Map[String, @spec.Value],
+) -> Unit raise @spec.Refused {
+  let run = Run::new(
+    self.env,
+    self.name,
+    self.format.autoescape,
+    values.copy(),
+    sink,
+    context_aware=self.is_context_aware(),
+  )
   run.scopes[0]["self"] = Object(Blocks::{ run, })
   run.render_chain(self.nodes)
-  run.out.to_string()
+  sink.flush()
+}
+
+///|
+/// Render only the named `{% block %}` subtree (evaluating top-level `set`,
+/// `macro`, `import`, and `extends` bindings first) for HTMX / Islands
+/// partial fragment responses.
+pub fn[C : ToJson] Template::render_block(
+  self : Template,
+  block_name : String,
+  context : C,
+) -> String raise @spec.Refused {
+  self.render_block_values(block_name, context_values(self.name, context))
+}
+
+///|
+/// Stream only the named `{% block %}` subtree directly into `sink`.
+pub fn[C : ToJson] Template::render_block_to(
+  self : Template,
+  sink : &@spec.RenderSink,
+  block_name : String,
+  context : C,
+) -> Unit raise @spec.Refused {
+  self.render_block_values_to(
+    sink,
+    block_name,
+    context_values(self.name, context),
+  )
+}
+
+///|
+/// Render only the named `{% block %}` subtree with explicit `Value` bindings.
+pub fn Template::render_block_values(
+  self : Template,
+  block_name : String,
+  values : Map[String, @spec.Value],
+) -> String raise @spec.Refused {
+  let out = StringBuilder()
+  self.render_block_values_to(out, block_name, values)
+  out.to_string()
+}
+
+///|
+/// Stream only the named `{% block %}` subtree with explicit `Value` bindings
+/// into `sink`.
+pub fn Template::render_block_values_to(
+  self : Template,
+  sink : &@spec.RenderSink,
+  block_name : String,
+  values : Map[String, @spec.Value],
+) -> Unit raise @spec.Refused {
+  let run = Run::new(
+    self.env,
+    self.name,
+    self.format.autoescape,
+    values.copy(),
+    sink,
+    context_aware=self.is_context_aware(),
+  )
+  run.scopes[0]["self"] = Object(Blocks::{ run, })
+  run.render_single_block(self.nodes, block_name)
+  sink.flush()
+}
+
+///|
+/// Statically return all external undeclared variable names referenced by this
+/// template, excluding `for` loop targets, `set` bindings, `macro` parameters,
+/// `with` bindings, imported names, and environment globals.
+pub fn Template::undeclared_variables(self : Template) -> Array[String] {
+  let globals = self.env.globals.keys().collect()
+  @syntax.undeclared_variables(self.raw_nodes, known_globals=globals)
+}
+
+///|
+/// Statically return all template names referenced by `extends`, `include`,
+/// `import`, and `from ... import` string literals in this template.
+pub fn Template::referenced_templates(self : Template) -> Array[String] {
+  @syntax.referenced_templates(self.raw_nodes)
 }
 
 ///|
@@ -60,19 +186,13 @@ pub fn[C : ToJson] render(
   translate? : (String, String?, Int32?) -> String?,
   cache? : (String, () -> String raise @spec.Refused) -> String raise @spec.Refused,
 ) -> String raise @spec.Refused {
-  let settings = match force {
-    Some(f) => { ..settings, force: f, }
-    None => settings
-  }
-  let settings = match delimiters {
-    Some(d) => { ..settings, delimiters: d, }
-    None => settings
-  }
-  let settings = match shortcuts {
-    Some(s) => { ..settings, shortcuts: s, }
-    None => settings
-  }
-  let env = Env::new(settings~, load?, translate?, cache?)
+  let resolved = Settings::resolve(
+    base=settings,
+    force?,
+    delimiters?,
+    shortcuts?,
+  )
+  let env = Env::new(settings=resolved, load?, translate?, cache?)
   if host is Some(h) {
     env.add_host(host=h)
   }

@@ -41,15 +41,27 @@
 </div>
 <div class="group"><b>moonpug/spec</b>
 <a href="#spec-refused">Refused</a>
+<a href="#spec-buffersink">BufferSink</a>
 <a href="#spec-call">Call</a>
+<a href="#spec-callbacksink">CallbackSink</a>
+<a href="#spec-chainloader">ChainLoader</a>
+<a href="#spec-escapecontext">EscapeContext</a>
+<a href="#spec-funcloader">FuncLoader</a>
 <a href="#spec-host">Host</a>
+<a href="#spec-maploader">MapLoader</a>
+<a href="#spec-prefixloader">PrefixLoader</a>
+<a href="#spec-stringsink">StringSink</a>
+<a href="#spec-templateframe">TemplateFrame</a>
+<a href="#spec-templatesource">TemplateSource</a>
 <a href="#spec-undefined">Undefined</a>
 <a href="#spec-value">Value</a>
 <a href="#spec-filter">Filter</a>
 <a href="#spec-func">Func</a>
 <a href="#spec-tag">Tag</a>
 <a href="#spec-test">Test</a>
+<a href="#spec-loader">Loader</a>
 <a href="#spec-object">Object</a>
+<a href="#spec-rendersink">RenderSink</a>
 <a href="#spec-templateengine">TemplateEngine</a>
 <a href="#spec-functions">Functions</a>
 <a href="#spec-values">Values</a>
@@ -71,6 +83,7 @@
 <a href="#syntax-parser">Parser</a>
 <a href="#syntax-placement">Placement</a>
 <a href="#syntax-reading">Reading</a>
+<a href="#syntax-span">Span</a>
 <a href="#syntax-target">Target</a>
 <a href="#syntax-tok">Tok</a>
 <a href="#syntax-token">Token</a>
@@ -88,7 +101,8 @@
 <p>Reachable from this package as well; each is documented in the package it comes from.</p>
 <pre class="sig"><code>pub using @syntax {type Delimiters}
 pub using @syntax {type Lang}
-pub using @syntax {type Reading}</code></pre>
+pub using @syntax {type Reading}
+pub using @syntax {type Span}</code></pre>
 <article id="moonpug-env"><h3><span class="kind">type</span> Env</h3>
 <p>Where templates come from and what they all see: the settings, the filters, tests and global values, the loader and the seams for translation and caching. Compiled templates are kept per environment.</p>
 <pre class="sig"><code>type Env</code></pre>
@@ -100,10 +114,12 @@ pub using @syntax {type Reading}</code></pre>
 <div class="member" id="moonpug-env-add_test"><pre class="sig"><code>pub fn Env::add_test(Self, String, (@moonbitstack/moonpug/spec.Call, @moonbitstack/moonpug/spec.Value, Array[@moonbitstack/moonpug/spec.Value]) -&gt; Bool raise @moonbitstack/moonpug/spec.Refused) -&gt; Unit</code></pre><p>Register a test, replacing any of the same name.</p></div>
 <div class="member" id="moonpug-env-compile"><pre class="sig"><code>pub fn Env::compile(Self, StringView, name? : String, format? : Format) -&gt; Template raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Read a source into a template. A <code>name</code> picks the format by its extension and appears in errors; <code>format</code> overrides either.</p></div>
 <div class="member" id="moonpug-env-has_template"><pre class="sig"><code>pub fn Env::has_template(Self, String) -&gt; Bool</code></pre><p>Reports whether a named template is compiled or available from the loader.</p></div>
-<div class="member" id="moonpug-env-new"><pre class="sig"><code>pub fn Env::new(settings? : Settings, load? : (String) -&gt; String?, translate? : (String, String?, Int32?) -&gt; String?, cache? : (String, () -&gt; String raise @moonbitstack/moonpug/spec.Refused) -&gt; String raise @moonbitstack/moonpug/spec.Refused) -&gt; Self</code></pre><p>An environment with the built-in languages, filters, tests and globals.  <code>load</code> turns a template name into its source for <code>extends</code>, <code>include</code>, <code>import</code> and <code>Env::template</code>; without it those are refused. <code>translate</code> answers gettext and <code>{% trans %}</code>: given a message, its context and the plural count, the translation or <code>None</code>. <code>cache</code> stores what <code>{% once key %}</code> renders: given the key and a way to render, the text.</p></div>
+<div class="member" id="moonpug-env-loader"><pre class="sig"><code>pub fn Env::loader(Self) -&gt; &amp;@moonbitstack/moonpug/spec.Loader?</code></pre><p>Return the currently configured <code>Loader</code>, if any, for diagnostics or lookup.</p></div>
+<div class="member" id="moonpug-env-new"><pre class="sig"><code>pub fn Env::new(settings? : Settings, load? : (String) -&gt; String?, loader? : &amp;@moonbitstack/moonpug/spec.Loader, translate? : (String, String?, Int32?) -&gt; String?, cache? : (String, () -&gt; String raise @moonbitstack/moonpug/spec.Refused) -&gt; String raise @moonbitstack/moonpug/spec.Refused) -&gt; Self</code></pre><p>An environment with the built-in languages, filters, tests and globals.  <code>load</code> turns a template name into its source for <code>extends</code>, <code>include</code>, <code>import</code> and <code>Env::template</code>; without it those are refused. <code>translate</code> answers gettext and <code>{% trans %}</code>: given a message, its context and the plural count, the translation or <code>None</code>. <code>cache</code> stores what <code>{% once key %}</code> renders: given the key and a way to render, the text.</p></div>
 <div class="member" id="moonpug-env-set_catalog"><pre class="sig"><code>pub fn Env::set_catalog(Self, &amp;@moonbitstack/mooni18n/spec.Catalog, @moonbitstack/mooni18n/spec.Locale) -&gt; Unit</code></pre><p>Binds a <code>@mooni18n.Catalog</code> and <code>@mooni18n.Locale</code> as this environment&#x27;s translation source for <code>gettext</code> and <code>{% trans %}</code> blocks.</p></div>
 <div class="member" id="moonpug-env-set_loader"><pre class="sig"><code>pub fn Env::set_loader(Self, (String) -&gt; String?) -&gt; Unit</code></pre><p>Replaces the dynamic template loader and clears compiled template cache.</p></div>
 <div class="member" id="moonpug-env-template"><pre class="sig"><code>pub fn Env::template(Self, String) -&gt; Template raise @moonbitstack/moonpug/spec.Refused</code></pre><p>The template the loader finds under <code>name</code>, compiled once and kept.</p></div>
+<div class="member" id="moonpug-env-with_loader"><pre class="sig"><code>pub fn Env::with_loader(Self, &amp;@moonbitstack/moonpug/spec.Loader) -&gt; Self</code></pre><p>Attach an open <code>Loader</code> implementation (<code>MapLoader</code>, <code>PrefixLoader</code>, <code>ChainLoader</code>, or custom) to this environment, clearing compiled cache.</p></div>
 </article>
 <article id="moonpug-format"><h3><span class="kind">struct</span> Format</h3>
 <p>What a template writes, and so how it reads: the name of its language, whether output is escaped, whether HTML the author wrote is written as it stands, and how whitespace around tags is handled.</p>
@@ -116,6 +132,7 @@ pub using @syntax {type Reading}</code></pre>
   keep_trailing_newline : Bool
 }</code></pre>
 <dl class="fields"><dt><code>safe</code></dt><dd><p>Whether HTML the template&#x27;s author wrote reaches the page as it stands. Off, a converter escapes it, the way a Markdown page leaves <code>html: false</code>; <code>{% block lang=md safe=false %}</code> turns it off for one stretch.</p></dd></dl>
+<div class="member" id="moonpug-format-resolve"><pre class="sig"><code>pub fn Format::resolve(base? : Self, lang? : String, autoescape? : Bool, safe? : Bool, trim_blocks? : Bool, lstrip_blocks? : Bool, keep_trailing_newline? : Bool, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -&gt; Self</code></pre><p>Resolve a <code>Format</code> through <code>@moonknob.Merge</code> (<code>Preset &lt; Base &lt; Flat</code>).</p></div>
 </article>
 <article id="moonpug-limits"><h3><span class="kind">struct</span> Limits</h3>
 <p>Bounds on what one render may do.</p>
@@ -123,8 +140,11 @@ pub using @syntax {type Reading}</code></pre>
   depth : Int32
   range : Int32
   write : Int32
+  loop_iters : Int32
+  macro_calls : Int32
 }</code></pre>
-<dl class="fields"><dt><code>depth</code></dt><dd><p>Nested macro calls, includes, extends and recursive loops.</p></dd><dt><code>range</code></dt><dd><p>The longest sequence <code>range</code> builds.</p></dd><dt><code>write</code></dt><dd><p>Characters one buffer may take: the page being written, or a block captured for a macro, a filter or <code>set</code>. Each buffer counts on its own and the text carried between them is counted where it lands, so the number is the length of the longest stretch written at once.</p></dd></dl>
+<dl class="fields"><dt><code>depth</code></dt><dd><p>Nested macro calls, includes, extends and recursive loops.</p></dd><dt><code>range</code></dt><dd><p>The longest sequence <code>range</code> builds.</p></dd><dt><code>write</code></dt><dd><p>Characters one buffer may take: the page being written, or a block captured for a macro, a filter or <code>set</code>. Each buffer counts on its own and the text carried between them is counted where it lands, so the number is the length of the longest stretch written at once.</p></dd><dt><code>loop_iters</code></dt><dd><p>Maximum cumulative loop iterations allowed within one render.</p></dd><dt><code>macro_calls</code></dt><dd><p>Maximum cumulative macro or mixin calls allowed within one render.</p></dd></dl>
+<div class="member" id="moonpug-limits-resolve"><pre class="sig"><code>pub fn Limits::resolve(base? : Self, depth? : Int32, range? : Int32, write? : Int32, loop_iters? : Int32, macro_calls? : Int32, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -&gt; Self</code></pre><p>Resolve a <code>Limits</code> budget through <code>@moonknob.Merge</code> (<code>Preset &lt; Base &lt; Flat</code>).</p></div>
 </article>
 <article id="moonpug-settings"><h3><span class="kind">struct</span> Settings</h3>
 <p>Everything an environment is configured with.</p>
@@ -140,13 +160,22 @@ pub using @syntax {type Reading}</code></pre>
   limits : Limits
 }</code></pre>
 <dl class="fields"><dt><code>format</code></dt><dd><p>The format of a source compiled without a name.</p></dd><dt><code>formats</code></dt><dd><p>The format of a template from its name.</p></dd><dt><code>force</code></dt><dd><p>Whether a template reads only its own language, leaving blocks in another as text.</p></dd><dt><code>undefined</code></dt><dd><p>What using an undefined name does.</p></dd><dt><code>line_statement</code></dt><dd><p>A prefix that makes a whole line a statement, as <code># for x in y</code>.</p></dd><dt><code>line_comment</code></dt><dd><p>A prefix that makes the rest of a line a comment.</p></dd><dt><code>delimiters</code></dt><dd><p>The strings that open and close a tag.</p></dd><dt><code>shortcuts</code></dt><dd><p>The indentation syntax&#x27;s shorthand prefixes and the attribute each one names: <code>.</code> writes a class, <code>#</code> an id, and a prefix of your own writes whatever attribute you give it.</p></dd></dl>
+<div class="member" id="moonpug-settings-resolve"><pre class="sig"><code>pub fn Settings::resolve(base? : Self, format? : Format, formats? : (String) -&gt; Format, force? : Bool, undefined? : @moonbitstack/moonpug/spec.Undefined, line_statement? : String?, line_comment? : String?, delimiters? : @syntax.Delimiters, shortcuts? : Map[String, String], limits? : Limits, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -&gt; Self</code></pre><p>Resolve a <code>Settings</code> record through <code>@moonknob.Merge</code> (<code>Preset &lt; Base &lt; Flat</code>).</p></div>
 </article>
 <article id="moonpug-template"><h3><span class="kind">type</span> Template</h3>
 <p>A compiled template, ready to render any number of times.</p>
 <pre class="sig"><code>type Template</code></pre>
 <div class="member" id="moonpug-template-name"><pre class="sig"><code>pub fn Template::name(Self) -&gt; String</code></pre><p>The name the template was compiled under.</p></div>
+<div class="member" id="moonpug-template-referenced_templates"><pre class="sig"><code>pub fn Template::referenced_templates(Self) -&gt; Array[String]</code></pre><p>Statically return all template names referenced by <code>extends</code>, <code>include</code>, <code>import</code>, and <code>from ... import</code> string literals in this template.</p></div>
 <div class="member" id="moonpug-template-render"><pre class="sig"><code>pub fn[C : @json.ToJson] Template::render(Self, C) -&gt; String raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Render with a context of data: a <code>Json</code> object, or any value whose <code>to_json</code> gives one.</p></div>
+<div class="member" id="moonpug-template-render_block"><pre class="sig"><code>pub fn[C : @json.ToJson] Template::render_block(Self, String, C) -&gt; String raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Render only the named <code>{% block %}</code> subtree (evaluating top-level <code>set</code>, <code>macro</code>, <code>import</code>, and <code>extends</code> bindings first) for HTMX / Islands partial fragment responses.</p></div>
+<div class="member" id="moonpug-template-render_block_to"><pre class="sig"><code>pub fn[C : @json.ToJson] Template::render_block_to(Self, &amp;@moonbitstack/moonpug/spec.RenderSink, String, C) -&gt; Unit raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Stream only the named <code>{% block %}</code> subtree directly into <code>sink</code>.</p></div>
+<div class="member" id="moonpug-template-render_block_values"><pre class="sig"><code>pub fn Template::render_block_values(Self, String, Map[String, @moonbitstack/moonpug/spec.Value]) -&gt; String raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Render only the named <code>{% block %}</code> subtree with explicit <code>Value</code> bindings.</p></div>
+<div class="member" id="moonpug-template-render_block_values_to"><pre class="sig"><code>pub fn Template::render_block_values_to(Self, &amp;@moonbitstack/moonpug/spec.RenderSink, String, Map[String, @moonbitstack/moonpug/spec.Value]) -&gt; Unit raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Stream only the named <code>{% block %}</code> subtree with explicit <code>Value</code> bindings into <code>sink</code>.</p></div>
+<div class="member" id="moonpug-template-render_to"><pre class="sig"><code>pub fn[C : @json.ToJson] Template::render_to(Self, &amp;@moonbitstack/moonpug/spec.RenderSink, C) -&gt; Unit raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Stream rendered output incrementally into <code>sink</code>, enforcing <code>Limits.write</code> in-loop before emitting overflowing chunks.</p></div>
 <div class="member" id="moonpug-template-render_values"><pre class="sig"><code>pub fn Template::render_values(Self, Map[String, @moonbitstack/moonpug/spec.Value]) -&gt; String raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Render with values that may hold functions and objects as well as data.</p></div>
+<div class="member" id="moonpug-template-render_values_to"><pre class="sig"><code>pub fn Template::render_values_to(Self, &amp;@moonbitstack/moonpug/spec.RenderSink, Map[String, @moonbitstack/moonpug/spec.Value]) -&gt; Unit raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Stream rendered output with explicit <code>Value</code> bindings directly into <code>sink</code>.</p></div>
+<div class="member" id="moonpug-template-undeclared_variables"><pre class="sig"><code>pub fn Template::undeclared_variables(Self) -&gt; Array[String]</code></pre><p>Statically return all external undeclared variable names referenced by this template, excluding <code>for</code> loop targets, <code>set</code> bindings, <code>macro</code> parameters, <code>with</code> bindings, imported names, and environment globals.</p></div>
 </article>
 <article id="moonpug-filter"><h3><span class="kind">type</span> Filter</h3>
 
@@ -167,11 +196,14 @@ pub using @syntax {type Reading}</code></pre>
 <h3 id="moonpug-functions">Functions</h3>
 <div class="member" id="moonpug-catalog_translator"><pre class="sig"><code>pub fn catalog_translator(&amp;@moonbitstack/mooni18n/spec.Catalog, @moonbitstack/mooni18n/spec.Locale) -&gt; (String, String?, Int32?) -&gt; String?</code></pre><p>Adapts a <code>@mooni18n.Catalog</code> and <code>@mooni18n.Locale</code> into the <code>(singular, plural, count) -&gt; String?</code> translator hook used by <code>Env</code> and <code>render</code>.</p></div>
 <div class="member" id="moonpug-escape"><pre class="sig"><code>pub fn escape(String) -&gt; String</code></pre></div>
+<div class="member" id="moonpug-escape_in_context"><pre class="sig"><code>pub fn escape_in_context(String, @moonbitstack/moonpug/spec.EscapeContext) -&gt; String</code></pre></div>
 <div class="member" id="moonpug-format_message"><pre class="sig"><code>pub fn format_message(&amp;@moonbitstack/mooni18n/spec.Catalog, @moonbitstack/mooni18n/spec.Locale, String, Map[String, String], count? : Int32) -&gt; String</code></pre><p>Looks up a key (or plural form when <code>count</code> is provided) in <code>catalog</code> for <code>locale</code> and formats it via <code>@mooni18n.format_icu</code>.</p></div>
 <div class="member" id="moonpug-format_of"><pre class="sig"><code>pub fn format_of(String) -&gt; Format</code></pre><p>The format a template&#x27;s name implies: <code>.pug</code> and <code>.pg</code> are Pug, <code>.html</code>, <code>.htm</code>, <code>.xml</code>, <code>.svg</code> and <code>.xhtml</code> are escaped HTML, <code>.md</code> and <code>.markdown</code> are Markdown and so write HTML, anything else is text.</p></div>
 <div class="member" id="moonpug-invalid"><pre class="sig"><code>pub fn invalid(String) -&gt; @moonbitstack/moonpug/spec.Refused</code></pre></div>
+<div class="member" id="moonpug-is_safe_url"><pre class="sig"><code>pub fn is_safe_url(String) -&gt; Bool</code></pre></div>
 <div class="member" id="moonpug-render"><pre class="sig"><code>pub fn[C : @json.ToJson] render(StringView, C, settings? : Settings, format? : Format, force? : Bool, delimiters? : @syntax.Delimiters, shortcuts? : Map[String, String], host? : @moonbitstack/moonpug/spec.Host, load? : (String) -&gt; String?, translate? : (String, String?, Int32?) -&gt; String?, cache? : (String, () -&gt; String raise @moonbitstack/moonpug/spec.Refused) -&gt; String raise @moonbitstack/moonpug/spec.Refused) -&gt; String raise @moonbitstack/moonpug/spec.Refused</code></pre><p>Compile and render <code>source</code> in one call. <code>format</code>, <code>force</code>, <code>delimiters</code> and <code>shortcuts</code> override the settings&#x27; own; <code>load</code>, <code>translate</code> and <code>cache</code> are the seams <code>Env::new</code> takes.</p></div>
 <div class="member" id="moonpug-render_with"><pre class="sig"><code>pub fn[E : @moonbitstack/moonpug/spec.TemplateEngine, C : @json.ToJson] render_with(E, String, C) -&gt; String raise @moonbitstack/moonpug/spec.Refused</code></pre></div>
+<div class="member" id="moonpug-sanitize_template_name"><pre class="sig"><code>pub fn sanitize_template_name(String) -&gt; String raise @moonbitstack/moonpug/spec.Refused</code></pre></div>
 <div class="member" id="moonpug-unknown"><pre class="sig"><code>pub fn unknown(String, String) -&gt; @moonbitstack/moonpug/spec.Refused</code></pre></div>
 <h3 id="moonpug-values">Values</h3>
 <div class="member" id="moonpug-delimiters"><pre class="sig"><code>pub let delimiters : @syntax.Delimiters</code></pre></div>
@@ -182,6 +214,7 @@ pub using @syntax {type Reading}</code></pre>
 <div class="member" id="moonpug-pug"><pre class="sig"><code>pub let pug : Format</code></pre><p>Pug, escaped.</p></div>
 <div class="member" id="moonpug-settings"><pre class="sig"><code>pub let settings : Settings</code></pre><p>HTML for an unnamed source, the format by extension for a named one, every language read, undefined names refused, no line prefixes, <code>{{ }}</code> for tags, <code>.</code> for a class and <code>#</code> for an id.</p></div>
 <div class="member" id="moonpug-text"><pre class="sig"><code>pub let text : Format</code></pre><p>Plain text in the brace syntax: nothing escaped.</p></div>
+<div class="member" id="moonpug-unsafe_url_placeholder"><pre class="sig"><code>pub let unsafe_url_placeholder : String</code></pre></div>
 </section>
 <section id="spec-top"><h2>moonpug/spec</h2><p>Values and the contract extensions build on: objects, filters, tests, refusals. The engine re-exports what a caller needs.</p>
 <article id="spec-refused"><h3><span class="kind">suberror</span> Refused</h3>
@@ -191,10 +224,24 @@ pub using @syntax {type Reading}</code></pre>
   Unknown(template~ : String, line~ : Int32, kind~ : String, name~ : String)
   Invalid(template~ : String, line~ : Int32, reason~ : String)
   Exceeded(template~ : String, line~ : Int32, limit~ : Int32, got~ : Int32)
+  Traced(cause~ : Refused, frames~ : Array[TemplateFrame])
 }</code></pre>
-<dl class="fields"><dt><code>Syntax</code></dt><dd><p>The source is not well formed.</p></dd><dt><code>Unknown</code></dt><dd><p>A name that resolves to nothing: a variable under the strict policy, a filter, a test, a template, an attribute. <code>kind</code> says which.</p></dd><dt><code>Invalid</code></dt><dd><p>The source is well formed and the values do not fit: wrong arguments, a type an operation does not take.</p></dd><dt><code>Exceeded</code></dt><dd><p>A bound in <code>Limits</code> was crossed.</p></dd></dl>
+<dl class="fields"><dt><code>Syntax</code></dt><dd><p>The source is not well formed.</p></dd><dt><code>Unknown</code></dt><dd><p>A name that resolves to nothing: a variable under the strict policy, a filter, a test, a template, an attribute. <code>kind</code> says which.</p></dd><dt><code>Invalid</code></dt><dd><p>The source is well formed and the values do not fit: wrong arguments, a type an operation does not take.</p></dd><dt><code>Exceeded</code></dt><dd><p>A bound in <code>Limits</code> was crossed.</p></dd><dt><code>Traced</code></dt><dd><p>A refusal wrapped with its cross-template call stack (<code>extends</code>, <code>include</code>, <code>import</code>, or <code>macro</code>).</p></dd></dl>
 <div class="member" id="spec-refused-at"><pre class="sig"><code>pub fn Refused::at(Self, String, Int32) -&gt; Self</code></pre><p>The same fault, placed at <code>template</code> and <code>line</code> if it has no place yet.</p></div>
+<div class="member" id="spec-refused-cause"><pre class="sig"><code>pub fn Refused::cause(Self) -&gt; Self</code></pre><p>Unwrap any <code>Traced</code> call-stack layers to the underlying root refusal.</p></div>
+<div class="member" id="spec-refused-error_class"><pre class="sig"><code>pub fn Refused::error_class(Self) -&gt; @moonward.ErrorClass</code></pre><p>Map a template refusal to <code>@moonward.ErrorClass</code>: syntax, unknown, and invalid faults classify as <code>Refused</code>; resource limit breaches classify as <code>Exceeded</code>.</p></div>
+<div class="member" id="spec-refused-format_diagnostic"><pre class="sig"><code>pub fn Refused::format_diagnostic(Self, loader? : &amp;Loader) -&gt; String</code></pre><p>Format a multi-line human-readable diagnostic with optional source snippet caret highlighting (when <code>loader</code> provides template text) and the full cross-template call stack (<code>extends</code>, <code>include</code>, <code>macro</code>).</p></div>
+<div class="member" id="spec-refused-frames"><pre class="sig"><code>pub fn Refused::frames(Self) -&gt; Array[TemplateFrame]</code></pre><p>Return the cross-template call stack ordered from innermost failure site outward to the outermost caller.</p></div>
 <div class="member" id="spec-refused-place"><pre class="sig"><code>pub fn Refused::place(Self) -&gt; (String, Int32)</code></pre><p>The template and line a fault names.</p></div>
+<div class="member" id="spec-refused-push_frame"><pre class="sig"><code>pub fn Refused::push_frame(Self, TemplateFrame) -&gt; Self</code></pre><p>Attach an outer caller frame (<code>extends</code>, <code>include</code>, <code>macro</code>, or <code>import</code>) to this refusal without losing its root cause.</p></div>
+<div class="member" id="spec-refused-to_json"><pre class="sig"><code>pub fn Refused::to_json(Self) -&gt; @json.Json</code></pre></div>
+</article>
+<article id="spec-buffersink"><h3><span class="kind">type</span> BufferSink</h3>
+<p>UTF-8 <code>@buffer.Buffer</code>-backed <code>RenderSink</code>.</p>
+<pre class="sig"><code>type BufferSink</code></pre>
+<div class="member" id="spec-buffersink-new"><pre class="sig"><code>pub fn BufferSink::new(capacity? : Int32) -&gt; Self</code></pre><p>Create a <code>BufferSink</code> with optional initial byte capacity.</p></div>
+<div class="member" id="spec-buffersink-to_bytes"><pre class="sig"><code>pub fn BufferSink::to_bytes(Self) -&gt; Bytes</code></pre><p>Return the accumulated UTF-8 bytes.</p></div>
+<div class="member" id="spec-buffersink-write_count"><pre class="sig"><code>pub fn BufferSink::write_count(Self) -&gt; Int32</code></pre><p>Return how many times <code>write_str</code> was called on this sink.</p></div>
 </article>
 <article id="spec-call"><h3><span class="kind">struct</span> Call</h3>
 <p>What an extension can reach of the render in flight: whether output is being escaped, the undefined policy, the other filters and tests, the translation seam, and the bound on <code>range</code>.</p>
@@ -218,6 +265,34 @@ pub using @syntax {type Reading}</code></pre>
 <div class="member" id="spec-call-translate"><pre class="sig"><code>pub fn Call::translate(Self, String, context? : String, count? : Int32) -&gt; String?</code></pre><p>Ask the translation seam for <code>msgid</code> in <code>context</code>, plural form for <code>count</code>. <code>None</code> when there is no seam or it has no translation.</p></div>
 <div class="member" id="spec-call-truthy"><pre class="sig"><code>pub fn Call::truthy(Self, Value) -&gt; Bool raise Refused</code></pre><p>Whether the value counts as true; an undefined value is false, or refused under the strict policy.</p></div>
 </article>
+<article id="spec-callbacksink"><h3><span class="kind">type</span> CallbackSink</h3>
+<p>Streaming <code>RenderSink</code> adapter invoking caller-supplied callbacks per chunk.</p>
+<pre class="sig"><code>type CallbackSink</code></pre>
+<div class="member" id="spec-callbacksink-new"><pre class="sig"><code>pub fn CallbackSink::new((StringView) -&gt; Unit raise Refused, on_flush? : () -&gt; Unit) -&gt; Self</code></pre><p>Wrap a chunk callback (and optional <code>flush</code> hook) as a <code>RenderSink</code>.</p></div>
+</article>
+<article id="spec-chainloader"><h3><span class="kind">type</span> ChainLoader</h3>
+<p>Tries a sequence of child <code>Loader</code> instances in order; the first match wins.</p>
+<pre class="sig"><code>type ChainLoader</code></pre>
+<div class="member" id="spec-chainloader-new"><pre class="sig"><code>pub fn ChainLoader::new(Array[&amp;Loader]) -&gt; Self</code></pre><p>Create a <code>ChainLoader</code> trying <code>loaders</code> from first to last.</p></div>
+</article>
+<article id="spec-escapecontext"><h3><span class="kind">enum</span> EscapeContext</h3>
+<p>HTML5 lexical context controlling context-sensitive XSS auto-escaping.</p>
+<pre class="sig"><code>pub(all) enum EscapeContext {
+  HtmlText
+  HtmlAttrQuoted
+  HtmlAttrUnquoted
+  UrlHrefSrc
+  JsLiteral
+  CssValue
+  RawText
+}</code></pre>
+<dl class="fields"><dt><code>HtmlText</code></dt><dd><p>Standard HTML element body text (<code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&quot;</code>, <code>&#x27;</code>).</p></dd><dt><code>HtmlAttrQuoted</code></dt><dd><p>Quoted HTML attribute value (<code>&quot;...&quot;</code> or <code>&#x27;...&#x27;</code>).</p></dd><dt><code>HtmlAttrUnquoted</code></dt><dd><p>Unquoted HTML attribute value (also escapes whitespace, <code>=</code>, `<code> </code> `<code>, </code>/`).</p></dd><dt><code>UrlHrefSrc</code></dt><dd><p>URL-bearing attribute (<code>href</code>, <code>src</code>, <code>action</code>, <code>formaction</code>, <code>xlink:href</code>, etc.): enforces scheme whitelist (<code>http</code>, <code>https</code>, <code>mailto</code>, <code>tel</code>, <code>ftp</code>, <code>ftps</code>, or relative).</p></dd><dt><code>JsLiteral</code></dt><dd><p>Inside <code>&lt;script&gt;</code> JavaScript or JSON literal context (<code>\u003c</code>, <code>\u2028</code>, etc.).</p></dd><dt><code>CssValue</code></dt><dd><p>Inside <code>&lt;style&gt;</code> or <code>style=&quot;...&quot;</code> CSS value context.</p></dd><dt><code>RawText</code></dt><dd><p>Raw unescaped text (<code>text</code> format or <code>{% autoescape false %}</code>).</p></dd></dl>
+</article>
+<article id="spec-funcloader"><h3><span class="kind">type</span> FuncLoader</h3>
+<p>Wraps a legacy <code>(String) -&gt; String?</code> callback as a <code>Loader</code>.</p>
+<pre class="sig"><code>type FuncLoader</code></pre>
+<div class="member" id="spec-funcloader-new"><pre class="sig"><code>pub fn FuncLoader::new((String) -&gt; String?) -&gt; Self</code></pre><p>Wrap a lookup function as a <code>Loader</code>.</p></div>
+</article>
 <article id="spec-host"><h3><span class="kind">struct</span> Host</h3>
 <p>What a template asks of the program around it: an address by name, the prefix its static and media files sit under, a token to sign a form with, and the clock. Each is a global function a template calls, and each is optional: what is not given is not defined in templates.</p>
 <pre class="sig"><code>pub(all) struct Host {
@@ -227,8 +302,49 @@ pub using @syntax {type Reading}</code></pre>
   media_prefix : (() -&gt; String)?
   csrf_token : (() -&gt; String)?
   now : (() -&gt; String)?
+  csp_nonce : (() -&gt; String)?
 }</code></pre>
-<dl class="fields"><dt><code>url</code></dt><dd><p><code>url(name, …)</code>: the address the program gives a route, the rest of the arguments filling it.</p></dd><dt><code>asset</code></dt><dd><p><code>static(path)</code>: where a static file is served from.</p></dd><dt><code>asset_prefix</code></dt><dd><p><code>static_prefix()</code>: the prefix on its own.</p></dd><dt><code>media_prefix</code></dt><dd><p><code>media_prefix()</code>: the prefix uploaded files sit under.</p></dd><dt><code>csrf_token</code></dt><dd><p><code>csrf_token()</code>: the token a form carries, as markup.</p></dd><dt><code>now</code></dt><dd><p><code>now()</code>: the moment to render, as ISO 8601 text. The format letters are applied to it here, so the program only says what time it is.</p></dd></dl>
+<dl class="fields"><dt><code>url</code></dt><dd><p><code>url(name, …)</code>: the address the program gives a route, the rest of the arguments filling it.</p></dd><dt><code>asset</code></dt><dd><p><code>static(path)</code>: where a static file is served from.</p></dd><dt><code>asset_prefix</code></dt><dd><p><code>static_prefix()</code>: the prefix on its own.</p></dd><dt><code>media_prefix</code></dt><dd><p><code>media_prefix()</code>: the prefix uploaded files sit under.</p></dd><dt><code>csrf_token</code></dt><dd><p><code>csrf_token()</code>: the token a form carries, as markup.</p></dd><dt><code>now</code></dt><dd><p><code>now()</code>: the moment to render, as ISO 8601 text. The format letters are applied to it here, so the program only says what time it is.</p></dd><dt><code>csp_nonce</code></dt><dd><p><code>csp_nonce()</code>: per-request CSP nonce automatically injected onto <code>&lt;script&gt;</code> and <code>&lt;style&gt;</code> tags when no explicit <code>nonce</code> attribute is set.</p></dd></dl>
+</article>
+<article id="spec-maploader"><h3><span class="kind">type</span> MapLoader</h3>
+<p>In-memory <code>Map</code>-backed <code>Loader</code>.</p>
+<pre class="sig"><code>type MapLoader</code></pre>
+<div class="member" id="spec-maploader-from_array"><pre class="sig"><code>pub fn MapLoader::from_array(Array[(String, String)]) -&gt; Self</code></pre><p>Create a <code>MapLoader</code> from <code>(name, source)</code> pairs.</p></div>
+<div class="member" id="spec-maploader-insert"><pre class="sig"><code>pub fn MapLoader::insert(Self, String, String) -&gt; Unit</code></pre><p>Insert or update a template in this loader, bumping its fingerprint so <code>Env</code> recompiles it on next lookup.</p></div>
+<div class="member" id="spec-maploader-new"><pre class="sig"><code>pub fn MapLoader::new(Map[String, String]) -&gt; Self</code></pre><p>Create a <code>MapLoader</code> from an existing map of template names to sources.</p></div>
+</article>
+<article id="spec-prefixloader"><h3><span class="kind">type</span> PrefixLoader</h3>
+<p>Dispatches template names of the form <code>&lt;prefix&gt;&lt;delimiter&gt;&lt;rest&gt;</code> to sub-loaders registered per prefix.</p>
+<pre class="sig"><code>type PrefixLoader</code></pre>
+<div class="member" id="spec-prefixloader-new"><pre class="sig"><code>pub fn PrefixLoader::new(Map[String, &amp;Loader], delimiter? : String) -&gt; Self</code></pre><p>Create a <code>PrefixLoader</code> routing names by leading prefix before <code>delimiter</code> (defaults to <code>&quot;/&quot;</code>).</p></div>
+</article>
+<article id="spec-stringsink"><h3><span class="kind">type</span> StringSink</h3>
+<p>In-memory <code>StringBuilder</code>-backed <code>RenderSink</code> that also tracks chunk write counts.</p>
+<pre class="sig"><code>type StringSink</code></pre>
+<div class="member" id="spec-stringsink-new"><pre class="sig"><code>pub fn StringSink::new() -&gt; Self</code></pre><p>Create an empty <code>StringSink</code>.</p></div>
+<div class="member" id="spec-stringsink-write_count"><pre class="sig"><code>pub fn StringSink::write_count(Self) -&gt; Int32</code></pre><p>Return how many times <code>write_str</code> was called on this sink.</p></div>
+</article>
+<article id="spec-templateframe"><h3><span class="kind">struct</span> TemplateFrame</h3>
+<p>One frame in a cross-template rendering stack (<code>extends</code>, <code>include</code>, <code>import</code>, or <code>macro</code> invocation).</p>
+<pre class="sig"><code>pub(all) struct TemplateFrame {
+  template : String
+  line : Int32
+  column : Int32
+  label : String
+}</code></pre>
+<dl class="fields"><dt><code>template</code></dt><dd><p>Template name where this frame originated.</p></dd><dt><code>line</code></dt><dd><p>One-based source line number (<code>0</code> when unknown).</p></dd><dt><code>column</code></dt><dd><p>One-based source column number (<code>0</code> when unknown).</p></dd><dt><code>label</code></dt><dd><p>Kind and name of the transition, such as <code>&quot;include &#x27;header.html&#x27;&quot;</code> or <code>&quot;macro badge&quot;</code>.</p></dd></dl>
+<div class="member" id="spec-templateframe-new"><pre class="sig"><code>pub fn TemplateFrame::new(String, Int32, column? : Int32, label? : String) -&gt; Self</code></pre><p>Construct a call-stack frame for cross-template diagnostics.</p></div>
+<div class="member" id="spec-templateframe-to_json"><pre class="sig"><code>pub fn TemplateFrame::to_json(Self) -&gt; @json.Json</code></pre></div>
+</article>
+<article id="spec-templatesource"><h3><span class="kind">struct</span> TemplateSource</h3>
+<p>One template source returned by a <code>Loader</code>, carrying its canonical name, raw text, and an optional version fingerprint for <code>Loader::is_up_to_date</code>.</p>
+<pre class="sig"><code>pub(all) struct TemplateSource {
+  name : String
+  source : String
+  fingerprint : String
+}</code></pre>
+<dl class="fields"><dt><code>name</code></dt><dd><p>Canonical sandboxed template name.</p></dd><dt><code>source</code></dt><dd><p>Template source text.</p></dd><dt><code>fingerprint</code></dt><dd><p>Opaque fingerprint (hash, mtime, or revision string) checked by <code>is_up_to_date</code>.</p></dd></dl>
+<div class="member" id="spec-templatesource-new"><pre class="sig"><code>pub fn TemplateSource::new(String, String, fingerprint? : String) -&gt; Self</code></pre><p>Create a <code>TemplateSource</code> with an optional <code>fingerprint</code> (defaults to <code>&quot;&quot;</code>).</p></div>
 </article>
 <article id="spec-undefined"><h3><span class="kind">enum</span> Undefined</h3>
 <p>What happens when an undefined value is used, Jinja&#x27;s three answers: <code>Lenient</code> prints nothing and iterates as empty but refuses attribute access; <code>Chainable</code> also lets attributes of it be undefined in turn; <code>Strict</code> refuses every use except asking whether it is defined.</p>
@@ -284,6 +400,14 @@ pub using @syntax {type Reading}</code></pre>
 <p>A test: the value left of <code>is</code>, the arguments after the name.</p>
 <pre class="sig"><code>pub type Test = (Call, Value, Array[Value]) -&gt; Bool raise Refused</code></pre>
 </article>
+<article id="spec-loader"><h3><span class="kind">trait</span> Loader</h3>
+<p>Open template loader contract for dynamic, in-memory, prefixed, and chained template lookup without coupling the engine to any filesystem.</p>
+<pre class="sig"><code>pub(open) trait Loader {
+  fn get_source(Self, String) -&gt; TemplateSource?
+  fn is_up_to_date(Self, String, String) -&gt; Bool = _
+}</code></pre>
+<dl class="fields"><dt><code>get_source</code></dt><dd><p>Look up a template by its sanitized relative name.</p></dd><dt><code>is_up_to_date</code></dt><dd><p>Report whether a previously compiled template with <code>fingerprint</code> is still current.</p></dd></dl>
+</article>
 <article id="spec-object"><h3><span class="kind">trait</span> Object</h3>
 <p>A host value a template can use. Each method is optional: an object that only has attributes implements <code>attr</code>, a function only <code>call</code>. Cyclers, macros, namespaces and the loop variable are objects too.</p>
 <pre class="sig"><code>pub(open) trait Object {
@@ -297,6 +421,14 @@ pub using @syntax {type Reading}</code></pre>
 }</code></pre>
 <dl class="fields"><dt><code>kind</code></dt><dd><p>What messages call it: <code>&quot;a cycler&quot;</code>, <code>&quot;the macro row&quot;</code>.</p></dd><dt><code>attr</code></dt><dd><p><code>obj.name</code>; <code>None</code> when there is no such attribute.</p></dd><dt><code>call</code></dt><dd><p><code>obj(args)</code>.</p></dd><dt><code>callable</code></dt><dd><p>Whether <code>call</code> does anything; the <code>callable</code> test asks this.</p></dd><dt><code>assign</code></dt><dd><p><code>{% set obj.name = value %}</code>.</p></dd><dt><code>show</code></dt><dd><p>What <code>{{ obj }}</code> prints.</p></dd><dt><code>items</code></dt><dd><p>What a loop over it walks; <code>None</code> when it cannot be iterated.</p></dd></dl>
 </article>
+<article id="spec-rendersink"><h3><span class="kind">trait</span> RenderSink</h3>
+<p>Open streaming output contract receiving rendered template chunks.</p>
+<pre class="sig"><code>pub(open) trait RenderSink {
+  fn write_str(Self, StringView) -&gt; Unit raise Refused
+  fn flush(Self) -&gt; Unit = _
+}</code></pre>
+<dl class="fields"><dt><code>write_str</code></dt><dd><p>Write one rendered chunk to the sink.</p></dd><dt><code>flush</code></dt><dd><p>Flush any buffered chunks; no-op by default.</p></dd></dl>
+</article>
 <article id="spec-templateengine"><h3><span class="kind">trait</span> TemplateEngine</h3>
 <p>Open template engine contract allowing upper frameworks to swap template engines without changing call sites.</p>
 <pre class="sig"><code>pub(open) trait TemplateEngine {
@@ -308,13 +440,17 @@ pub using @syntax {type Reading}</code></pre>
 <h3 id="spec-functions">Functions</h3>
 <div class="member" id="spec-code_point_compare"><pre class="sig"><code>pub fn code_point_compare(String, String) -&gt; Int32</code></pre><p>Strings ordered by code point, as Python orders them.</p></div>
 <div class="member" id="spec-escape"><pre class="sig"><code>pub fn escape(String) -&gt; String</code></pre><p>Text made safe for HTML and XML, element bodies and quoted attributes alike: the five characters markupsafe replaces, written the way it does.</p></div>
+<div class="member" id="spec-escape_in_context"><pre class="sig"><code>pub fn escape_in_context(String, EscapeContext) -&gt; String</code></pre><p>Escape <code>text</code> according to the active HTML5 <code>EscapeContext</code>.</p></div>
 <div class="member" id="spec-invalid"><pre class="sig"><code>pub fn invalid(String) -&gt; Refused</code></pre><p>A fault an extension raises; the engine adds the template and line.</p></div>
+<div class="member" id="spec-is_safe_url"><pre class="sig"><code>pub fn is_safe_url(String) -&gt; Bool</code></pre><p>Report whether <code>url</code> is safe for a URL-bearing HTML attribute (<code>href</code>, <code>src</code>, <code>action</code>, etc.): strips ASCII whitespace/control obfuscation and permits only relative URLs or whitelisted schemes (<code>http</code>, <code>https</code>, <code>mailto</code>, <code>tel</code>, <code>ftp</code>, <code>ftps</code>).</p></div>
 <div class="member" id="spec-python_float"><pre class="sig"><code>pub fn python_float(Double) -&gt; String</code></pre><p>A float the way Python writes it: the shortest digits that read back the same, fixed between <code>1e-4</code> and <code>1e16</code>, scientific outside.</p></div>
 <div class="member" id="spec-render_with"><pre class="sig"><code>pub fn[E : TemplateEngine, C : @json.ToJson] render_with(E, String, C) -&gt; String raise Refused</code></pre><p>Renders a named template through any <code>TemplateEngine</code> using a <code>ToJson</code> context.</p></div>
 <div class="member" id="spec-repr_text"><pre class="sig"><code>pub fn repr_text(String) -&gt; String</code></pre><p>Python&#x27;s <code>repr</code> of a string: single quotes unless the text holds one and no double quote, with the escapes Python writes.</p></div>
+<div class="member" id="spec-sanitize_template_name"><pre class="sig"><code>pub fn sanitize_template_name(String) -&gt; String raise Refused</code></pre><p>Validate and normalize a logical template name through <code>@moonglob.jail_resolve</code>, rejecting parent traversals (<code>../</code>), absolute paths, drive prefixes, backslashes, NUL bytes, and reserved device names.</p></div>
 <div class="member" id="spec-unknown"><pre class="sig"><code>pub fn unknown(String, String) -&gt; Refused</code></pre><p>A name that resolves to nothing, raised from an extension.</p></div>
 <h3 id="spec-values">Values</h3>
 <div class="member" id="spec-host"><pre class="sig"><code>pub let host : Host</code></pre><p>No seam at all: templates see none of these names.</p></div>
+<div class="member" id="spec-unsafe_url_placeholder"><pre class="sig"><code>pub let unsafe_url_placeholder : String</code></pre><p>Safe placeholder written in place of a disallowed URL scheme or dangerous CSS expression during context-sensitive XSS auto-escaping.</p></div>
 </section>
 <section id="syntax-top"><h2>moonpug/syntax</h2><p>The tree and the readers, for a language of your own.</p>
 <article id="syntax-arg"><h3><span class="kind">enum</span> Arg</h3>
@@ -387,8 +523,11 @@ pub using @syntax {type Reading}</code></pre>
   Filter(Expr?, String, Array[Arg])
   Test(Expr, String, Array[Arg])
   Attributes(Array[Attr], Array[Expr])
+  Spanned(Span, Expr)
 }</code></pre>
-<dl class="fields"><dt><code>Slice</code></dt><dd><p>A slice as a subscript: <code>a[1:2]</code> is <code>Item(a, Slice(1, 2, None))</code>.</p></dd><dt><code>Attributes</code></dt><dd><p>The attributes of a mixin call, merged the way an element merges its own: classes gather, <code>&amp;attributes</code> splats override.</p></dd></dl>
+<dl class="fields"><dt><code>Slice</code></dt><dd><p>A slice as a subscript: <code>a[1:2]</code> is <code>Item(a, Slice(1, 2, None))</code>.</p></dd><dt><code>Attributes</code></dt><dd><p>The attributes of a mixin call, merged the way an element merges its own: classes gather, <code>&amp;attributes</code> splats override.</p></dd><dt><code>Spanned</code></dt><dd><p>An expression annotated with its source <code>Span</code>.</p></dd></dl>
+<div class="member" id="syntax-expr-span"><pre class="sig"><code>pub fn Expr::span(Self) -&gt; Span?</code></pre><p>Return the source <code>Span</code> attached to this expression, if any.</p></div>
+<div class="member" id="syntax-expr-unwrap_span"><pre class="sig"><code>pub fn Expr::unwrap_span(Self) -&gt; Self</code></pre><p>Strip outer <code>Spanned</code> wrappers to reach the underlying expression variant.</p></div>
 </article>
 <article id="syntax-lang"><h3><span class="kind">struct</span> Lang</h3>
 <p>A language a template or a <code>{% block lang=… %}</code> is read in: its name, the other names it answers to, how its brace tags treat whitespace, the reader that turns its source into the tree, and the conversion its output goes through. The three built in are registered the same way a user&#x27;s own is.</p>
@@ -459,8 +598,11 @@ pub using @syntax {type Reading}</code></pre>
   Doctype(String)
   Comment(Array[Node])
   Case(Expr, Array[(Array[Expr], Array[Node])], Array[Node])
+  Spanned(Span, Node)
 }</code></pre>
-<dl class="fields"><dt><code>Line</code></dt><dd><p>The line in the template where the following node starts.</p></dd><dt><code>Stretch</code></dt><dd><p>A stretch read in one language and kept whole: what it renders goes through that language&#x27;s conversion, and inside a stretch that converts its own output it is put back after the conversion rather than before.</p></dd><dt><code>Raw</code></dt><dd><p>Output never escaped: the indentation syntax&#x27;s <code>!=</code> and <code>!{…}</code>.</p></dd><dt><code>For</code></dt><dd><p>A loop. <code>each</code> is the indentation syntax&#x27;s: with two names the value binds first, then the index or key.</p></dd><dt><code>Include</code></dt><dd><p><code>raw</code> includes the text as it stands, as the indentation syntax does for a file that is not a template. <code>inline</code> renders the file in place, as the indentation syntax does: what it defines stays defined and its blocks take part in inheritance. <code>block</code> is the indentation syntax&#x27;s body under an include, rendered where the included file says <code>yield</code>.</p></dd><dt><code>Yield</code></dt><dd><p>Where an include&#x27;s block goes.</p></dd></dl>
+<dl class="fields"><dt><code>Line</code></dt><dd><p>The line in the template where the following node starts.</p></dd><dt><code>Stretch</code></dt><dd><p>A stretch read in one language and kept whole: what it renders goes through that language&#x27;s conversion, and inside a stretch that converts its own output it is put back after the conversion rather than before.</p></dd><dt><code>Raw</code></dt><dd><p>Output never escaped: the indentation syntax&#x27;s <code>!=</code> and <code>!{…}</code>.</p></dd><dt><code>For</code></dt><dd><p>A loop. <code>each</code> is the indentation syntax&#x27;s: with two names the value binds first, then the index or key.</p></dd><dt><code>Include</code></dt><dd><p><code>raw</code> includes the text as it stands, as the indentation syntax does for a file that is not a template. <code>inline</code> renders the file in place, as the indentation syntax does: what it defines stays defined and its blocks take part in inheritance. <code>block</code> is the indentation syntax&#x27;s body under an include, rendered where the included file says <code>yield</code>.</p></dd><dt><code>Yield</code></dt><dd><p>Where an include&#x27;s block goes.</p></dd><dt><code>Spanned</code></dt><dd><p>A node annotated with its source <code>Span</code>.</p></dd></dl>
+<div class="member" id="syntax-node-span"><pre class="sig"><code>pub fn Node::span(Self) -&gt; Span?</code></pre><p>Return the source <code>Span</code> attached to this node, if any.</p></div>
+<div class="member" id="syntax-node-unwrap_span"><pre class="sig"><code>pub fn Node::unwrap_span(Self) -&gt; Self</code></pre><p>Strip outer <code>Spanned</code> wrappers to reach the underlying node variant.</p></div>
 </article>
 <article id="syntax-op"><h3><span class="kind">enum</span> Op</h3>
 
@@ -551,6 +693,18 @@ pub using @syntax {type Reading}</code></pre>
 <div class="member" id="syntax-reading-inside"><pre class="sig"><code>pub fn Reading::inside(Self, Lang, Bool?, Bool?, Int32) -&gt; Self</code></pre><p>The reading inside a block starting at <code>line</code>: its own language and options, and its own force and safety when it gives them, else the enclosing stretch&#x27;s. A block in the stretch&#x27;s own language keeps its options; line prefixes carry through.</p></div>
 <div class="member" id="syntax-reading-stretch"><pre class="sig"><code>pub fn Reading::stretch(Self, String, String, Bool?, Bool?, Int32) -&gt; Node raise @spec.Refused</code></pre><p>A block in the language named <code>name</code>, kept whole as one node: what it renders is converted by its own language and, inside a stretch that converts its output too, put back after that conversion.</p></div>
 </article>
+<article id="syntax-span"><h3><span class="kind">struct</span> Span</h3>
+<p>Source location span in one-based <code>(line, col, end_line, end_col)</code> coordinates.</p>
+<pre class="sig"><code>pub(all) struct Span {
+  line : Int32
+  col : Int32
+  end_line : Int32
+  end_col : Int32
+}</code></pre>
+<dl class="fields"><dt><code>line</code></dt><dd><p>One-based starting line.</p></dd><dt><code>col</code></dt><dd><p>One-based starting column.</p></dd><dt><code>end_line</code></dt><dd><p>One-based ending line.</p></dd><dt><code>end_col</code></dt><dd><p>One-based ending column.</p></dd></dl>
+<div class="member" id="syntax-span-merge"><pre class="sig"><code>pub fn Span::merge(Self, Self) -&gt; Self</code></pre><p>Combine two spans into the covering range from <code>self</code>&#x27;s start to <code>other</code>&#x27;s end.</p></div>
+<div class="member" id="syntax-span-new"><pre class="sig"><code>pub fn Span::new(Int32, Int32, Int32, Int32) -&gt; Self</code></pre><p>Construct a source <code>Span</code>.</p></div>
+</article>
 <article id="syntax-target"><h3><span class="kind">enum</span> Target</h3>
 <p>Where an assignment or a loop binds.</p>
 <pre class="sig"><code>pub(all) enum Target {
@@ -583,7 +737,10 @@ pub using @syntax {type Reading}</code></pre>
   tok : Tok
   line : Int32
   column : Int32
+  end_line : Int32
+  end_col : Int32
 }</code></pre>
+<div class="member" id="syntax-token-span"><pre class="sig"><code>pub fn Token::span(Self) -&gt; Span</code></pre><p>Source span covered by this token.</p></div>
 </article>
 <article id="syntax-trans"><h3><span class="kind">struct</span> Trans</h3>
 <p>A <code>{% trans %}</code>: message ids with <code>%(name)s</code> placeholders, the values those names take, the plural count, and the message context.</p>
@@ -601,7 +758,9 @@ pub using @syntax {type Reading}</code></pre>
 <div class="member" id="syntax-read"><pre class="sig"><code>pub fn read(String, Reading) -&gt; Array[Node] raise @spec.Refused</code></pre><p>A source read in the reading&#x27;s language.</p></div>
 <div class="member" id="syntax-read_braces"><pre class="sig"><code>pub fn read_braces(String, Reading) -&gt; Array[Node] raise @spec.Refused</code></pre><p>A source in the brace syntax, read into the tree: the reader of <code>html</code> and <code>md</code>.</p></div>
 <div class="member" id="syntax-read_indent"><pre class="sig"><code>pub fn read_indent(String, Reading) -&gt; Array[Node] raise @spec.Refused</code></pre><p>A source in the indentation syntax, read into the tree: the reader of <code>pug</code>.</p></div>
+<div class="member" id="syntax-referenced_templates"><pre class="sig"><code>pub fn referenced_templates(Array[Node]) -&gt; Array[String]</code></pre><p>Statically extract all template names referenced by <code>extends</code>, <code>include</code>, <code>import</code>, and <code>from ... import</code> string literals in <code>nodes</code>.</p></div>
 <div class="member" id="syntax-resolve"><pre class="sig"><code>pub fn resolve(String, String, line? : Int32) -&gt; String raise @spec.Refused</code></pre><p>A path the indentation syntax names, relative to the template naming it unless it starts with <code>/</code>; <code>.pug</code> is added when there is no extension.</p></div>
+<div class="member" id="syntax-undeclared_variables"><pre class="sig"><code>pub fn undeclared_variables(Array[Node], known_globals? : Array[String]) -&gt; Array[String]</code></pre><p>Statically analyze an AST and return all external free variable names, excluding <code>for</code> loop targets, <code>set</code> bindings, <code>macro</code> parameters, <code>with</code> bindings, imported names, and <code>known_globals</code>.</p></div>
 <h3 id="syntax-values">Values</h3>
 <div class="member" id="syntax-delimiters"><pre class="sig"><code>pub let delimiters : Delimiters</code></pre><p><code>{{ }}</code>, <code>{% %}</code> and <code>{# #}</code>.</p></div>
 <div class="member" id="syntax-html"><pre class="sig"><code>pub let html : Lang</code></pre><p>HTML: text with <code>{{ }}</code>, <code>{% %}</code> and <code>{# #}</code>, written as it stands.</p></div>

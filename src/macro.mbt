@@ -61,6 +61,7 @@ fn reads(nodes : Array[@syntax.Node], name : String) -> Bool {
       return
     }
     match e {
+      Spanned(_, inner) => expr(inner)
       Name(n) => if n == name { found.val = true }
       Lit(_) => ()
       List(xs) | Tuple(xs) | Concat(xs) => xs.each(expr)
@@ -120,6 +121,7 @@ fn reads(nodes : Array[@syntax.Node], name : String) -> Bool {
         return
       }
       match n {
+        Spanned(_, inner) => walk([inner])
         Out(e) | Raw(e) | Extends(e) | Do(e) => expr(e)
         For(iter~, cond~, body~, otherwise~, ..) => {
           expr(iter)
@@ -236,8 +238,12 @@ fn Run::invoke_macro(
   args : Array[@spec.Value],
   named : Map[String, @spec.Value],
 ) -> @spec.Value raise @spec.Refused {
+  self.tick_macro()
   self.enter()
   defer self.leave()
+  let caller_template = self.template
+  let caller_line = self.line
+  let caller_col = self.column
   let scope : Map[String, @spec.Value] = Map([])
   let rest_named = named.copy()
   let takes_caller = m.caller.unwrap_or(false)
@@ -321,6 +327,16 @@ fn Run::invoke_macro(
     scope["attributes"] = attributes.unwrap_or(Dict(Map([])))
     scope["block"] = caller.unwrap_or(Bool(false))
   }
-  let text = self.capture(() => self.run_nodes(m.body))
+  let text = self.capture(() => self.run_nodes(m.body)) catch {
+    e =>
+      raise e.push_frame(
+        @spec.TemplateFrame::new(
+          caller_template,
+          caller_line,
+          column=caller_col,
+          label="macro \{m.name}",
+        ),
+      )
+  }
   self.rendered(text)
 }

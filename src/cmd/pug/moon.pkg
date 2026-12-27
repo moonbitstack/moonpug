@@ -1,0 +1,15 @@
+supported_targets = "native"
+
+pkgtype(kind: "executable")
+
+import {
+  "moonbitlang/core/env",
+  "moonbitlang/async/fs",
+  "moonbitstack/moonast/attr",
+  "moonbitstack/moonast/cli",
+  "moonbitstack/moonast/gen",
+  "moonbitstack/moonast/quote",
+  "moonbitstack/moonpug",
+  "moonbitstack/moonpug/spec",
+  "moonbitstack/moonpug/syntax",
+}

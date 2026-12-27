@@ -3,13 +3,18 @@ import {
   "moonbitstack/moonpug/defaults",
   "moonbitstack/moonpug/syntax",
   "moonbitstack/mooni18n",
+  "moonbitstack/moonknob",
   "moonbitstack/moonjson/json" @jsontext,
   "moonbitlang/core/math",
 }
 
 import {
   "moonbitstack/moonpug",
+  "moonbitstack/moonpug/spec",
   "moonbitstack/moonpug/syntax",
+  "moonbitstack/moonknob",
+  "moonbitstack/moonward",
   "moonbitstack/moonmd",
+  "moonbitlang/core/buffer",
   "moonbitlang/core/json",
 } for "test"

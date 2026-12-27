@@ -1,4 +1,7 @@
 import {
   "moonbitlang/core/json",
   "moonbitlang/core/string",
+  "moonbitlang/core/buffer",
+  "moonbitstack/moonward",
+  "moonbitstack/moonglob",
 }

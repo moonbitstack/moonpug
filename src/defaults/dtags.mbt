@@ -244,5 +244,12 @@ pub fn host_globals(host : @spec.Host) -> Map[String, @spec.Value] {
       })
     None => ()
   }
+  match host.csp_nonce {
+    Some(seam) =>
+      out["csp_nonce"] = @spec.Value::func("csp_nonce", (_, _, _) => {
+        Text(seam())
+      })
+    None => ()
+  }
   out
 }

@@ -1,4 +1,46 @@
 ///|
+/// Source location span in one-based `(line, col, end_line, end_col)` coordinates.
+#derive(Eq, Debug)
+pub(all) struct Span {
+  /// One-based starting line.
+  line : Int32
+  /// One-based starting column.
+  col : Int32
+  /// One-based ending line.
+  end_line : Int32
+  /// One-based ending column.
+  end_col : Int32
+}
+
+///|
+pub extend Span with Eq::{equal, not_equal}
+
+///|
+pub extend Span with Debug::{to_repr}
+
+///|
+/// Construct a source `Span`.
+pub fn Span::new(
+  line : Int32,
+  col : Int32,
+  end_line : Int32,
+  end_col : Int32,
+) -> Span {
+  { line, col, end_line, end_col, }
+}
+
+///|
+/// Combine two spans into the covering range from `self`'s start to `other`'s end.
+pub fn Span::merge(self : Span, other : Span) -> Span {
+  {
+    line: self.line,
+    col: self.col,
+    end_line: other.end_line,
+    end_col: other.end_col,
+  }
+}
+
+///|
 /// The tree both syntaxes read into. Nothing after reading knows which
 /// syntax a template was written in.
 pub(all) enum Expr {
@@ -24,6 +66,26 @@ pub(all) enum Expr {
   /// The attributes of a mixin call, merged the way an element merges its
   /// own: classes gather, `&attributes` splats override.
   Attributes(Array[Attr], Array[Expr])
+  /// An expression annotated with its source `Span`.
+  Spanned(Span, Expr)
+}
+
+///|
+/// Return the source `Span` attached to this expression, if any.
+pub fn Expr::span(self : Expr) -> Span? {
+  match self {
+    Spanned(span, _) => Some(span)
+    _ => None
+  }
+}
+
+///|
+/// Strip outer `Spanned` wrappers to reach the underlying expression variant.
+pub fn Expr::unwrap_span(self : Expr) -> Expr {
+  match self {
+    Spanned(_, inner) => inner.unwrap_span()
+    other => other
+  }
 }
 
 ///|
@@ -199,4 +261,24 @@ pub(all) enum Node {
   Doctype(String)
   Comment(Array[Node])
   Case(Expr, Array[(Array[Expr], Array[Node])], Array[Node])
+  /// A node annotated with its source `Span`.
+  Spanned(Span, Node)
+}
+
+///|
+/// Return the source `Span` attached to this node, if any.
+pub fn Node::span(self : Node) -> Span? {
+  match self {
+    Spanned(span, _) => Some(span)
+    _ => None
+  }
+}
+
+///|
+/// Strip outer `Spanned` wrappers to reach the underlying node variant.
+pub fn Node::unwrap_span(self : Node) -> Node {
+  match self {
+    Spanned(_, inner) => inner.unwrap_span()
+    other => other
+  }
 }

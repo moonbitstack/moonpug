@@ -4,7 +4,17 @@ package "moonbitstack/moonpug/laws"
 // Values
 pub fn law_dedent_non_negative(Int32) -> Bool
 
+pub fn law_loop_iters_bounded(Int32, Int32) -> Bool
+
+pub fn law_macro_calls_bounded(Int32, Int32) -> Bool
+
+pub fn law_markup_escape_idempotent(Int32) -> Bool
+
 pub fn law_nest_depth_bounded(Int32, Int32) -> Bool
+
+pub fn law_url_scheme_whitelist_safe(Int32) -> Bool
+
+pub fn law_write_budget_bounded(Int32, Int32, Int32) -> Bool
 
 // Errors
 

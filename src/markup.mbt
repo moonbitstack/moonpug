@@ -129,7 +129,17 @@ fn Run::write_attr(
         return
       }
       let text = if escape && !(value is Markup(_)) {
-        @spec.escape(raw)
+        if self.context_aware && self.autoescape() {
+          if is_url_attr(name) {
+            @spec.escape_in_context(raw, UrlHrefSrc)
+          } else if name.to_lower() == "style" {
+            @spec.escape_in_context(raw, CssValue)
+          } else {
+            @spec.escape(raw)
+          }
+        } else {
+          @spec.escape(raw)
+        }
       } else {
         raw
       }
@@ -144,6 +154,9 @@ fn Run::element(self : Run, el : @syntax.Element) -> Unit raise @spec.Refused {
     return
   }
   let tag = self.call.text(self.eval(el.tag))
+  let tag_lower = tag.to_lower()
+  let mut has_nonce = false
+  let mut script_type = ""
   self.write("<")
   self.write(tag)
   if el.splats.is_empty() {
@@ -153,6 +166,12 @@ fn Run::element(self : Run, el : @syntax.Element) -> Unit raise @spec.Refused {
       let value = match attr.value {
         Some(e) => self.eval(e)
         None => Bool(true)
+      }
+      let aname = attr.name.to_lower()
+      if aname == "nonce" {
+        has_nonce = true
+      } else if aname == "type" && tag_lower == "script" {
+        script_type = value.to_string()
       }
       if attr.name == "class" {
         classes.push((value, attr.escape))
@@ -208,6 +227,14 @@ fn Run::element(self : Run, el : @syntax.Element) -> Unit raise @spec.Refused {
         v => raise @spec.invalid("&attributes takes a mapping, not \{v.kind()}")
       }
     }
+    for k, v in merged {
+      let kl = k.to_lower()
+      if kl == "nonce" {
+        has_nonce = true
+      } else if kl == "type" && tag_lower == "script" {
+        script_type = v.to_string()
+      }
+    }
     match merged.get("class") {
       Some(c) => self.write_attr("class", Text(class_text(c)), false)
       None => ()
@@ -224,10 +251,15 @@ fn Run::element(self : Run, el : @syntax.Element) -> Unit raise @spec.Refused {
       self.write_attr(k, value, false)
     }
   }
+  if !has_nonce && (tag_lower == "script" || tag_lower == "style") {
+    if self.env.csp_nonce is Some(get_nonce) {
+      self.write(" nonce=\"" + @spec.escape(get_nonce()) + "\"")
+    }
+  }
   let empty = !self.xml && void_elements.contains(tag)
   if el.self_close || empty {
     self.write(if self.terse && !el.self_close { ">" } else { "/>" })
-    if el.body.iter().any(n => !(n is (Line(_) | Text(_)))) {
+    if el.body.iter().any(n => !(n.unwrap_span() is (Line(_) | Text(_)))) {
       raise @spec.invalid(
         "\{tag} is a self closing element: <\{tag}/> but contains nested content",
       )
@@ -235,6 +267,17 @@ fn Run::element(self : Run, el : @syntax.Element) -> Unit raise @spec.Refused {
     return
   }
   self.write(">")
+  let saved_state = self.scanner.state
+  if self.context_aware {
+    if tag_lower == "script" && is_js_script_type(script_type) {
+      self.scanner.state = RawScript
+    } else if tag_lower == "style" {
+      self.scanner.state = RawStyle
+    }
+  }
+  defer {
+    self.scanner.state = saved_state
+  }
   self.run_nodes(el.body)
   self.write("</" + tag + ">")
 }

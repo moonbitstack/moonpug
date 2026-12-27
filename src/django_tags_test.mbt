@@ -117,6 +117,7 @@ fn test_host() -> @moonpug.Host {
       "<input type=\"hidden\" name=\"csrfmiddlewaretoken\" value=\"t\">"
     }),
     now: Some(() => "2026-03-05T14:07:09"),
+    csp_nonce: None,
   }
 }
 

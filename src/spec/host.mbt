@@ -18,6 +18,9 @@ pub(all) struct Host {
   /// `now()`: the moment to render, as ISO 8601 text. The format letters
   /// are applied to it here, so the program only says what time it is.
   now : (() -> String)?
+  /// `csp_nonce()`: per-request CSP nonce automatically injected onto
+  /// `<script>` and `<style>` tags when no explicit `nonce` attribute is set.
+  csp_nonce : (() -> String)?
 }
 
 ///|
@@ -29,4 +32,5 @@ pub let host : Host = {
   media_prefix: None,
   csrf_token: None,
   now: None,
+  csp_nonce: None,
 }

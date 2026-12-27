@@ -45,7 +45,7 @@ fn Run::file_blocks(
   reading : Reading?,
 ) -> Unit {
   for node in nodes {
-    match node {
+    match node.unwrap_span() {
       BlockDef(b) => {
         match self.blocks.get(b.name) {
           Some(frames) =>
@@ -96,7 +96,7 @@ fn extends_inside(nodes : Array[@syntax.Node]) -> Bool {
   nodes
   .iter()
   .any(nn => {
-    match nn {
+    match nn.unwrap_span() {
       Extends(_) => true
       Stretch(_, body) => extends_inside(body)
       _ => false
@@ -131,11 +131,31 @@ fn Run::render_chain(
   self.run_nodes(nodes)
   while self.parents.pop() is Some(parent) {
     self.enter()
+    let child_template = self.template
+    let child_line = self.line
+    let child_col = self.column
     self.extended = false
     self.template = parent.name
     self.file_blocks(parent.nodes, parent.name, self.current)
-    self.run_nodes(parent.nodes)
+    let result : Result[Unit, @spec.Refused] = try {
+      self.run_nodes(parent.nodes)
+      Ok(())
+    } catch {
+      e => Err(e)
+    }
     self.leave()
+    match result {
+      Ok(_) => ()
+      Err(e) =>
+        raise e.push_frame(
+          @spec.TemplateFrame::new(
+            child_template,
+            child_line,
+            column=child_col,
+            label="extends '\{parent.name}'",
+          ),
+        )
+    }
   }
 }
 
@@ -256,7 +276,7 @@ fn Run::include_template(
 ) -> Unit raise @spec.Refused {
   if raw {
     let name = self.call.text(value)
-    match self.env.source(name) {
+    match self.env.source_checked(name) {
       Some(text) => self.write(text)
       None => if !missing { raise @spec.unknown("template", name) }
     }
@@ -268,6 +288,9 @@ fn Run::include_template(
   }
   self.enter()
   defer self.leave()
+  let caller_template = self.template
+  let caller_line = self.line
+  let caller_col = self.column
   let saved = (
     self.scopes,
     self.template,
@@ -298,147 +321,17 @@ fn Run::include_template(
     if block.is_empty() {
       template.nodes
     } else {
-      apply_yield(template.nodes, block)
+      apply_yield(template.raw_nodes, block)
     },
-  )
-}
-
-///|
-/// An included template with the include's block in place of each `yield`;
-/// with no `yield`, the block goes at the end of the innermost last element,
-/// as Pug places it.
-fn apply_yield(
-  nodes : Array[@syntax.Node],
-  block : Array[@syntax.Node],
-) -> Array[@syntax.Node] {
-  let found = Ref(false)
-  fn swap(ns : Array[@syntax.Node]) -> Array[@syntax.Node] {
-    let out = []
-    for n in ns {
-      match n {
-        Yield => {
-          found.val = true
-          out.append(block)
-        }
-        Element(el) => out.push(Element({ ..el, body: swap(el.body), }))
-        For(target~, iter~, cond~, recursive~, each~, body~, otherwise~) =>
-          out.push(
-            For(
-              target~,
-              iter~,
-              cond~,
-              recursive~,
-              each~,
-              body=swap(body),
-              otherwise=swap(otherwise),
-            ),
-          )
-        If(branches, otherwise) =>
-          out.push(If(branches.map(b => (b.0, swap(b.1))), swap(otherwise)))
-        BlockDef(b) => out.push(BlockDef({ ..b, body: swap(b.body), }))
-        Stretch(reading, body) => out.push(Stretch(reading, swap(body)))
-        other => out.push(other)
-      }
-    }
-    out
+  ) catch {
+    e =>
+      raise e.push_frame(
+        @spec.TemplateFrame::new(
+          caller_template,
+          caller_line,
+          column=caller_col,
+          label="include '\{template.name}'",
+        ),
+      )
   }
-  let swapped = swap(nodes)
-  if found.val {
-    return swapped
-  }
-  fn last(ns : Array[@syntax.Node]) -> Array[@syntax.Node] {
-    let out = ns.copy()
-    for i = out.length() - 1; i >= 0; i = i - 1 {
-      match out[i] {
-        Element(el) if el.body.iter().any(n => !(n is (Line(_) | Text(_)))) => {
-          out[i] = Element({ ..el, body: last(el.body), })
-          return out
-        }
-        For(target~, iter~, cond~, recursive~, each~, body~, otherwise~) if !body.is_empty() => {
-          out[i] = For(
-            target~,
-            iter~,
-            cond~,
-            recursive~,
-            each~,
-            body=last(body),
-            otherwise~,
-          )
-          return out
-        }
-        Line(_) | Text(_) => continue
-        Stretch(reading, body) => {
-          out[i] = Stretch(reading, last(body))
-          return out
-        }
-        _ => break
-      }
-    }
-    out.append(block)
-    out
-  }
-  last(swapped)
-}
-
-///|
-/// A template imported as a module: the names its top level defines.
-priv struct Module {
-  name : String
-  fields : Map[String, @spec.Value]
-}
-
-///|
-impl @spec.Object for Module with fn kind(self) {
-  "the template \{self.name}"
-}
-
-///|
-impl @spec.Object for Module with fn attr(self, name) {
-  if name.has_prefix("_") {
-    None
-  } else {
-    self.fields.get(name)
-  }
-}
-
-///|
-impl @spec.Object for Module with fn show(self) {
-  "<Template module \{@spec.repr_text(self.name)}>"
-}
-
-///|
-fn Run::import_module(
-  self : Run,
-  value : @spec.Value,
-  context : Bool,
-) -> @spec.Value raise @spec.Refused {
-  let template = match self.resolve(value, false) {
-    Some(t) => t
-    None => raise @spec.unknown("template", value.to_string())
-  }
-  self.enter()
-  defer self.leave()
-  let top : Map[String, @spec.Value] = if context {
-    self.visible()
-  } else {
-    Map([])
-  }
-  let module_run = Run::new(
-    self.env,
-    template.name,
-    template.format.autoescape,
-    top,
-  )
-  let module_run = { ..module_run, depth: self.depth, }
-  let own : Map[String, @spec.Value] = Map([])
-  module_run.scopes.push(own)
-  module_run.scopes[0]["self"] = Object(Blocks::{ run: module_run, })
-  module_run.render_chain(template.nodes)
-  let fields = Map([])
-  for k, v in own {
-    if !k.has_prefix("_") {
-      fields[k] = v
-    }
-  }
-  Object(Module::{ name: template.name, fields, })
 }

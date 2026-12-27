@@ -170,6 +170,7 @@ fn Run::run_for(
   }
   let state = Loop::{ items, index0: 0, depth0, last_changed: None, again, }
   for i, item in items {
+    self.tick_loop()
     state.index0 = i
     self.scoped(Map([]), () => {
       self.assign(target, item)

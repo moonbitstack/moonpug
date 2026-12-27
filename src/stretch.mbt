@@ -63,28 +63,35 @@ fn Run::capture_slots(
   reading : Reading,
   body : () -> Unit raise @spec.Refused,
 ) -> (String, Array[String]) raise @spec.Refused {
-  let outer_out = self.out
+  let outer_sink = self.sink
   let written = self.written
   let extended = self.extended
   let at_line_start = self.at_line_start
   let current = self.current
+  let scanner = self.scanner
+  let context_aware = self.context_aware
   let held : Array[String] = []
-  self.out = StringBuilder()
+  let buf = StringBuilder()
+  self.sink = buf
   self.written = 0
   self.extended = false
   self.at_line_start = true
   self.current = Some(reading)
+  self.scanner = HtmlScanner::new()
+  self.context_aware = reading.lang.finish is None && self.autoescape()
   self.slots.push(held)
   defer {
     ignore(self.slots.pop())
-    self.out = outer_out
+    self.sink = outer_sink
     self.written = written
     self.extended = extended
     self.at_line_start = at_line_start
     self.current = current
+    self.scanner = scanner
+    self.context_aware = context_aware
   }
   body()
-  (self.out.to_string(), held)
+  (buf.to_string(), held)
 }
 
 ///|

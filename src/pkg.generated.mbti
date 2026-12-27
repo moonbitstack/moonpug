@@ -2,7 +2,9 @@
 package "moonbitstack/moonpug"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitlang/core/json",
+  "moonbitstack/moonknob",
   "moonbitstack/moonpug/syntax",
 }
 
@@ -12,6 +14,8 @@ pub fn catalog_translator(&@moonbitstack/mooni18n/spec.Catalog, @moonbitstack/mo
 pub let delimiters : @syntax.Delimiters
 
 pub fn escape(String) -> String
+
+pub fn escape_in_context(String, @moonbitstack/moonpug/spec.EscapeContext) -> String
 
 pub fn format_message(&@moonbitstack/mooni18n/spec.Catalog, @moonbitstack/mooni18n/spec.Locale, String, Map[String, String], count? : Int32) -> String
 
@@ -23,6 +27,8 @@ pub let html : Format
 
 pub fn invalid(String) -> @moonbitstack/moonpug/spec.Refused
 
+pub fn is_safe_url(String) -> Bool
+
 pub let limits : Limits
 
 pub let markdown : Format
@@ -33,11 +39,15 @@ pub fn[C : @json.ToJson] render(StringView, C, settings? : Settings, format? : F
 
 pub fn[E : @moonbitstack/moonpug/spec.TemplateEngine, C : @json.ToJson] render_with(E, String, C) -> String raise @moonbitstack/moonpug/spec.Refused
 
+pub fn sanitize_template_name(String) -> String raise @moonbitstack/moonpug/spec.Refused
+
 pub let settings : Settings
 
 pub let text : Format
 
 pub fn unknown(String, String) -> @moonbitstack/moonpug/spec.Refused
+
+pub let unsafe_url_placeholder : String
 
 // Errors
 
@@ -51,12 +61,15 @@ pub fn Env::add_tag(Self, String, block? : Bool, (@moonbitstack/moonpug/spec.Cal
 pub fn Env::add_test(Self, String, (@moonbitstack/moonpug/spec.Call, @moonbitstack/moonpug/spec.Value, Array[@moonbitstack/moonpug/spec.Value]) -> Bool raise @moonbitstack/moonpug/spec.Refused) -> Unit
 pub fn Env::compile(Self, StringView, name? : String, format? : Format) -> Template raise @moonbitstack/moonpug/spec.Refused
 pub fn Env::has_template(Self, String) -> Bool
-pub fn Env::new(settings? : Settings, load? : (String) -> String?, translate? : (String, String?, Int32?) -> String?, cache? : (String, () -> String raise @moonbitstack/moonpug/spec.Refused) -> String raise @moonbitstack/moonpug/spec.Refused) -> Self
+pub fn Env::loader(Self) -> &@moonbitstack/moonpug/spec.Loader?
+pub fn Env::new(settings? : Settings, load? : (String) -> String?, loader? : &@moonbitstack/moonpug/spec.Loader, translate? : (String, String?, Int32?) -> String?, cache? : (String, () -> String raise @moonbitstack/moonpug/spec.Refused) -> String raise @moonbitstack/moonpug/spec.Refused) -> Self
 pub fn Env::set_catalog(Self, &@moonbitstack/mooni18n/spec.Catalog, @moonbitstack/mooni18n/spec.Locale) -> Unit
 pub fn Env::set_loader(Self, (String) -> String?) -> Unit
 pub fn Env::template(Self, String) -> Template raise @moonbitstack/moonpug/spec.Refused
+pub fn Env::with_loader(Self, &@moonbitstack/moonpug/spec.Loader) -> Self
 pub impl @moonbitstack/moonpug/spec.TemplateEngine for Env
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Format {
   lang : String
   autoescape : Bool
@@ -65,12 +78,27 @@ pub(all) struct Format {
   lstrip_blocks : Bool
   keep_trailing_newline : Bool
 }
+pub fn Format::equal(Self, Self) -> Bool
+pub fn Format::not_equal(Self, Self) -> Bool
+#callsite(autofill(loc))
+pub fn Format::resolve(base? : Self, lang? : String, autoescape? : Bool, safe? : Bool, trim_blocks? : Bool, lstrip_blocks? : Bool, keep_trailing_newline? : Bool, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
+pub fn Format::to_repr(Self) -> @debug.Repr
+pub impl @moonknob.Mergeable for Format
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Limits {
   depth : Int32
   range : Int32
   write : Int32
+  loop_iters : Int32
+  macro_calls : Int32
 }
+pub fn Limits::equal(Self, Self) -> Bool
+pub fn Limits::not_equal(Self, Self) -> Bool
+#callsite(autofill(loc))
+pub fn Limits::resolve(base? : Self, depth? : Int32, range? : Int32, write? : Int32, loop_iters? : Int32, macro_calls? : Int32, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
+pub fn Limits::to_repr(Self) -> @debug.Repr
+pub impl @moonknob.Mergeable for Limits
 
 pub(all) struct Settings {
   format : Format
@@ -83,30 +111,62 @@ pub(all) struct Settings {
   shortcuts : Map[String, String]
   limits : Limits
 }
+#callsite(autofill(loc))
+pub fn Settings::resolve(base? : Self, format? : Format, formats? : (String) -> Format, force? : Bool, undefined? : @moonbitstack/moonpug/spec.Undefined, line_statement? : String?, line_comment? : String?, delimiters? : @syntax.Delimiters, shortcuts? : Map[String, String], limits? : Limits, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
 
 type Template
 pub fn Template::name(Self) -> String
+pub fn Template::referenced_templates(Self) -> Array[String]
 pub fn[C : @json.ToJson] Template::render(Self, C) -> String raise @moonbitstack/moonpug/spec.Refused
+pub fn[C : @json.ToJson] Template::render_block(Self, String, C) -> String raise @moonbitstack/moonpug/spec.Refused
+pub fn[C : @json.ToJson] Template::render_block_to(Self, &@moonbitstack/moonpug/spec.RenderSink, String, C) -> Unit raise @moonbitstack/moonpug/spec.Refused
+pub fn Template::render_block_values(Self, String, Map[String, @moonbitstack/moonpug/spec.Value]) -> String raise @moonbitstack/moonpug/spec.Refused
+pub fn Template::render_block_values_to(Self, &@moonbitstack/moonpug/spec.RenderSink, String, Map[String, @moonbitstack/moonpug/spec.Value]) -> Unit raise @moonbitstack/moonpug/spec.Refused
+pub fn[C : @json.ToJson] Template::render_to(Self, &@moonbitstack/moonpug/spec.RenderSink, C) -> Unit raise @moonbitstack/moonpug/spec.Refused
 pub fn Template::render_values(Self, Map[String, @moonbitstack/moonpug/spec.Value]) -> String raise @moonbitstack/moonpug/spec.Refused
+pub fn Template::render_values_to(Self, &@moonbitstack/moonpug/spec.RenderSink, Map[String, @moonbitstack/moonpug/spec.Value]) -> Unit raise @moonbitstack/moonpug/spec.Refused
+pub fn Template::undeclared_variables(Self) -> Array[String]
 
 // Type aliases
+pub using @moonbitstack/moonpug/spec {type BufferSink}
+
 pub using @moonbitstack/moonpug/spec {type Call}
 
+pub using @moonbitstack/moonpug/spec {type CallbackSink}
+
+pub using @moonbitstack/moonpug/spec {type ChainLoader}
+
 pub using @syntax {type Delimiters}
+
+pub using @moonbitstack/moonpug/spec {type EscapeContext}
 
 pub type Filter = (@moonbitstack/moonpug/spec.Call, @moonbitstack/moonpug/spec.Value, Array[@moonbitstack/moonpug/spec.Value], Map[String, @moonbitstack/moonpug/spec.Value]) -> @moonbitstack/moonpug/spec.Value raise @moonbitstack/moonpug/spec.Refused
 
 pub type Func = (@moonbitstack/moonpug/spec.Call, Array[@moonbitstack/moonpug/spec.Value], Map[String, @moonbitstack/moonpug/spec.Value]) -> @moonbitstack/moonpug/spec.Value raise @moonbitstack/moonpug/spec.Refused
 
+pub using @moonbitstack/moonpug/spec {type FuncLoader}
+
 pub using @moonbitstack/moonpug/spec {type Host}
 
 pub using @syntax {type Lang}
+
+pub using @moonbitstack/moonpug/spec {type MapLoader}
+
+pub using @moonbitstack/moonpug/spec {type PrefixLoader}
 
 pub using @syntax {type Reading}
 
 pub using @moonbitstack/moonpug/spec {type Refused}
 
+pub using @syntax {type Span}
+
+pub using @moonbitstack/moonpug/spec {type StringSink}
+
 pub type Tag = (@moonbitstack/moonpug/spec.Call, Array[@moonbitstack/moonpug/spec.Value], Map[String, @moonbitstack/moonpug/spec.Value], String) -> String raise @moonbitstack/moonpug/spec.Refused
+
+pub using @moonbitstack/moonpug/spec {type TemplateFrame}
+
+pub using @moonbitstack/moonpug/spec {type TemplateSource}
 
 pub type Test = (@moonbitstack/moonpug/spec.Call, @moonbitstack/moonpug/spec.Value, Array[@moonbitstack/moonpug/spec.Value]) -> Bool raise @moonbitstack/moonpug/spec.Refused
 
@@ -114,7 +174,11 @@ pub using @moonbitstack/moonpug/spec {type Undefined}
 
 pub using @moonbitstack/moonpug/spec {type Value}
 
+pub using @moonbitstack/moonpug/spec {trait Loader}
+
 pub using @moonbitstack/moonpug/spec {trait Object}
+
+pub using @moonbitstack/moonpug/spec {trait RenderSink}
 
 pub using @moonbitstack/moonpug/spec {trait TemplateEngine}
 

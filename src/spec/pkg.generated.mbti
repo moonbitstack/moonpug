@@ -2,8 +2,10 @@
 package "moonbitstack/moonpug/spec"
 
 import {
+  "moonbitlang/core/buffer",
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
+  "moonbitstack/moonward",
 }
 
 // Values
@@ -11,9 +13,13 @@ pub fn code_point_compare(String, String) -> Int32
 
 pub fn escape(String) -> String
 
+pub fn escape_in_context(String, EscapeContext) -> String
+
 pub let host : Host
 
 pub fn invalid(String) -> Refused
+
+pub fn is_safe_url(String) -> Bool
 
 pub fn python_float(Double) -> String
 
@@ -21,7 +27,11 @@ pub fn[E : TemplateEngine, C : @json.ToJson] render_with(E, String, C) -> String
 
 pub fn repr_text(String) -> String
 
+pub fn sanitize_template_name(String) -> String raise Refused
+
 pub fn unknown(String, String) -> Refused
+
+pub let unsafe_url_placeholder : String
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -30,17 +40,32 @@ pub(all) suberror Refused {
   Unknown(template~ : String, line~ : Int32, kind~ : String, name~ : String)
   Invalid(template~ : String, line~ : Int32, reason~ : String)
   Exceeded(template~ : String, line~ : Int32, limit~ : Int32, got~ : Int32)
+  Traced(cause~ : Refused, frames~ : Array[TemplateFrame])
 }
 pub fn Refused::at(Self, String, Int32) -> Self
+pub fn Refused::cause(Self) -> Self
 pub fn Refused::equal(Self, Self) -> Bool
+pub fn Refused::error_class(Self) -> @moonward.ErrorClass
+pub fn Refused::format_diagnostic(Self, loader? : &Loader) -> String
+pub fn Refused::frames(Self) -> Array[TemplateFrame]
 pub fn Refused::not_equal(Self, Self) -> Bool
 pub fn Refused::output(Self, &Logger) -> Unit
 pub fn Refused::place(Self) -> (String, Int32)
+pub fn Refused::push_frame(Self, TemplateFrame) -> Self
+pub fn Refused::to_json(Self) -> @json.Json
 pub fn Refused::to_repr(Self) -> @debug.Repr
 pub fn Refused::to_string(Self) -> String
 pub impl Show for Refused
+pub impl @json.ToJson for Refused
+pub impl @moonward.ErrorClassified for Refused
 
 // Types and methods
+type BufferSink
+pub fn BufferSink::new(capacity? : Int32) -> Self
+pub fn BufferSink::to_bytes(Self) -> Bytes
+pub fn BufferSink::write_count(Self) -> Int32
+pub impl RenderSink for BufferSink
+
 pub struct Call {
   autoescape : Bool
   undefined : Undefined
@@ -60,6 +85,32 @@ pub fn Call::text(Self, Value) -> String raise Refused
 pub fn Call::translate(Self, String, context? : String, count? : Int32) -> String?
 pub fn Call::truthy(Self, Value) -> Bool raise Refused
 
+type CallbackSink
+pub fn CallbackSink::new((StringView) -> Unit raise Refused, on_flush? : () -> Unit) -> Self
+pub impl RenderSink for CallbackSink
+
+type ChainLoader
+pub fn ChainLoader::new(Array[&Loader]) -> Self
+pub impl Loader for ChainLoader
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EscapeContext {
+  HtmlText
+  HtmlAttrQuoted
+  HtmlAttrUnquoted
+  UrlHrefSrc
+  JsLiteral
+  CssValue
+  RawText
+}
+pub fn EscapeContext::equal(Self, Self) -> Bool
+pub fn EscapeContext::not_equal(Self, Self) -> Bool
+pub fn EscapeContext::to_repr(Self) -> @debug.Repr
+
+type FuncLoader
+pub fn FuncLoader::new((String) -> String?) -> Self
+pub impl Loader for FuncLoader
+
 pub(all) struct Host {
   url : ((String, Array[Value], Map[String, Value]) -> String raise Refused)?
   asset : ((String) -> String)?
@@ -67,7 +118,49 @@ pub(all) struct Host {
   media_prefix : (() -> String)?
   csrf_token : (() -> String)?
   now : (() -> String)?
+  csp_nonce : (() -> String)?
 }
+
+type MapLoader
+pub fn MapLoader::from_array(Array[(String, String)]) -> Self
+pub fn MapLoader::insert(Self, String, String) -> Unit
+pub fn MapLoader::new(Map[String, String]) -> Self
+pub impl Loader for MapLoader
+
+type PrefixLoader
+pub fn PrefixLoader::new(Map[String, &Loader], delimiter? : String) -> Self
+pub impl Loader for PrefixLoader
+
+type StringSink
+pub fn StringSink::new() -> Self
+pub fn StringSink::to_string(Self) -> String
+pub fn StringSink::write_count(Self) -> Int32
+pub impl RenderSink for StringSink
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TemplateFrame {
+  template : String
+  line : Int32
+  column : Int32
+  label : String
+}
+pub fn TemplateFrame::equal(Self, Self) -> Bool
+pub fn TemplateFrame::new(String, Int32, column? : Int32, label? : String) -> Self
+pub fn TemplateFrame::not_equal(Self, Self) -> Bool
+pub fn TemplateFrame::to_json(Self) -> @json.Json
+pub fn TemplateFrame::to_repr(Self) -> @debug.Repr
+pub impl @json.ToJson for TemplateFrame
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TemplateSource {
+  name : String
+  source : String
+  fingerprint : String
+}
+pub fn TemplateSource::equal(Self, Self) -> Bool
+pub fn TemplateSource::new(String, String, fingerprint? : String) -> Self
+pub fn TemplateSource::not_equal(Self, Self) -> Bool
+pub fn TemplateSource::to_repr(Self) -> @debug.Repr
 
 #derive(Eq)
 pub(all) enum Undefined {
@@ -124,6 +217,11 @@ pub type Tag = (Call, Array[Value], Map[String, Value], String) -> String raise 
 pub type Test = (Call, Value, Array[Value]) -> Bool raise Refused
 
 // Traits
+pub(open) trait Loader {
+  fn get_source(Self, String) -> TemplateSource?
+  fn is_up_to_date(Self, String, String) -> Bool = _
+}
+
 pub(open) trait Object {
   fn kind(Self) -> String
   fn attr(Self, String) -> Value? = _
@@ -133,6 +231,13 @@ pub(open) trait Object {
   fn show(Self) -> String = _
   fn items(Self) -> Array[Value]? = _
 }
+
+pub(open) trait RenderSink {
+  fn write_str(Self, StringView) -> Unit raise Refused
+  fn flush(Self) -> Unit = _
+}
+pub impl RenderSink for @buffer.Buffer
+pub impl RenderSink for StringBuilder
 
 pub(open) trait TemplateEngine {
   fn render_values(Self, String, Map[String, Value]) -> String raise Refused

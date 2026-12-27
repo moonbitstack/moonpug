@@ -2,6 +2,7 @@
 package "moonbitstack/moonpug/syntax"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitstack/moonpug/spec",
 }
 
@@ -26,7 +27,11 @@ pub fn read_braces(String, Reading) -> Array[Node] raise @spec.Refused
 
 pub fn read_indent(String, Reading) -> Array[Node] raise @spec.Refused
 
+pub fn referenced_templates(Array[Node]) -> Array[String]
+
 pub fn resolve(String, String, line? : Int32) -> String raise @spec.Refused
+
+pub fn undeclared_variables(Array[Node], known_globals? : Array[String]) -> Array[String]
 
 // Errors
 
@@ -52,6 +57,7 @@ pub(all) struct Block {
   placement : Placement
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Delimiters {
   variable_start : String
   variable_end : String
@@ -60,6 +66,9 @@ pub(all) struct Delimiters {
   comment_start : String
   comment_end : String
 }
+pub fn Delimiters::equal(Self, Self) -> Bool
+pub fn Delimiters::not_equal(Self, Self) -> Bool
+pub fn Delimiters::to_repr(Self) -> @debug.Repr
 
 pub(all) struct Element {
   tag : Expr
@@ -89,7 +98,10 @@ pub(all) enum Expr {
   Filter(Expr?, String, Array[Arg])
   Test(Expr, String, Array[Arg])
   Attributes(Array[Attr], Array[Expr])
+  Spanned(Span, Expr)
 }
+pub fn Expr::span(Self) -> Span?
+pub fn Expr::unwrap_span(Self) -> Self
 
 pub(all) struct Lang {
   name : String
@@ -151,7 +163,10 @@ pub(all) enum Node {
   Doctype(String)
   Comment(Array[Node])
   Case(Expr, Array[(Array[Expr], Array[Node])], Array[Node])
+  Spanned(Span, Node)
 }
+pub fn Node::span(Self) -> Span?
+pub fn Node::unwrap_span(Self) -> Self
 
 #derive(Eq)
 pub(all) enum Op {
@@ -234,6 +249,19 @@ pub fn Reading::block(Self, String, String, Bool?, Int32) -> Array[Node] raise @
 pub fn Reading::inside(Self, Lang, Bool?, Bool?, Int32) -> Self
 pub fn Reading::stretch(Self, String, String, Bool?, Bool?, Int32) -> Node raise @spec.Refused
 
+#derive(Eq, @debug.Debug)
+pub(all) struct Span {
+  line : Int32
+  col : Int32
+  end_line : Int32
+  end_col : Int32
+}
+pub fn Span::equal(Self, Self) -> Bool
+pub fn Span::merge(Self, Self) -> Self
+pub fn Span::new(Int32, Int32, Int32, Int32) -> Self
+pub fn Span::not_equal(Self, Self) -> Bool
+pub fn Span::to_repr(Self) -> @debug.Repr
+
 pub(all) enum Target {
   Name(String)
   Tuple(Array[Target])
@@ -262,7 +290,10 @@ pub(all) struct Token {
   tok : Tok
   line : Int32
   column : Int32
+  end_line : Int32
+  end_col : Int32
 }
+pub fn Token::span(Self) -> Span
 
 pub(all) struct Trans {
   context : String?

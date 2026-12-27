@@ -53,6 +53,10 @@
       <a href="#once">Caching and showing</a>
       <a href="#settings">Settings</a>
       <a href="#errors">Errors</a>
+      <a href="#security">XSS &amp; CSP</a>
+      <a href="#streaming">Streaming &amp; blocks</a>
+      <a href="#loaders">Loaders &amp; introspection</a>
+      <a href="#codegen">Compile-time codegen</a>
     </div>
   </aside>
 
@@ -429,7 +433,37 @@ env.add_lang(asciidoc)</pre>
         <tr><td><code>Unknown(template, line, kind, name)</code></td><td>a name, filter, test, template, language or attribute resolves to nothing</td></tr>
         <tr><td><code>Invalid(template, line, reason)</code></td><td>values that do not fit an operation or its arguments</td></tr>
         <tr><td><code>Exceeded(template, line, limit, got)</code></td><td>a bound in <code>Limits</code> was crossed</td></tr>
+        <tr><td><code>Traced(cause, frames)</code></td><td>a refusal annotated with its cross-template call stack</td></tr>
       </table>
+      <p>Call <code>err.format_diagnostic(loader?)</code> for caret source snippets and full <code>extends</code>/<code>include</code>/<code>macro</code> call stacks, <code>err.to_json()</code> for structured diagnostics, and <code>err.error_class()</code> for <code>@moonward.ErrorClass</code> classification.</p>
+    </section>
+
+    <section id="security">
+      <h2>Context-sensitive XSS &amp; CSP nonce</h2>
+      <p>HTML and Pug templates track the active <code>EscapeContext</code> (<code>HtmlText</code>, <code>HtmlAttrQuoted</code>, <code>HtmlAttrUnquoted</code>, <code>UrlHrefSrc</code>, <code>JsLiteral</code>, <code>CssValue</code>, <code>RawText</code>). Dangerous schemes in <code>href</code>/<code>src</code>/<code>action</code> attributes such as <code>javascript:</code>, <code>vbscript:</code> and <code>data:</code> (including case, whitespace and control-character obfuscation) are rewritten to <code>#ZmoonpugZ</code>. Setting <code>Host.csp_nonce</code> automatically injects <code>nonce="…"</code> onto <code>&lt;script&gt;</code> and <code>&lt;style&gt;</code> tags that do not already declare one.</p>
+      <pre class="code"><span class="k">let</span> host : @moonpug.Host = { ..@moonpug.host, csp_nonce: Some(() =&gt; req.nonce()) }
+@moonpug.render(<span class="s">"&lt;a href=\"{{ u }}\"&gt;x&lt;/a&gt;&lt;script&gt;boot()&lt;/script&gt;"</span>, data, host~)</pre>
+    </section>
+
+    <section id="streaming">
+      <h2>Streaming RenderSink &amp; partial blocks</h2>
+      <p><code>Template::render_to(&amp;RenderSink, ctx)</code> writes chunks incrementally into <code>StringBuilder</code>, <code>@buffer.Buffer</code>, <code>StringSink</code>, <code>BufferSink</code>, <code>CallbackSink</code> or a custom sink, aborting in-loop when <code>Limits.write</code> is exceeded. <code>Template::render_block</code> and <code>render_block_to</code> evaluate top-level <code>set</code>/<code>macro</code>/<code>extends</code> setup and render only the named inherited block subtree for HTMX and Islands responses.</p>
+      <pre class="code"><span class="k">let</span> sink = @moonpug.StringSink::new()
+page.render_block_to(sink, <span class="s">"table_rows"</span>, data)</pre>
+    </section>
+
+    <section id="loaders">
+      <h2>Sandboxed loaders &amp; static introspection</h2>
+      <p>Implement <code>Loader</code> or compose <code>MapLoader</code>, <code>PrefixLoader</code> and <code>ChainLoader</code> via <code>Env::with_loader</code>. Every template lookup passes through <code>@moonglob.jail_resolve</code>, blocking <code>../</code> traversal and absolute or drive-prefixed paths. <code>Template::undeclared_variables()</code> and <code>Template::referenced_templates()</code> statically extract external context keys and static template dependencies, while <code>Env::compile</code> folds constants and coalesces adjacent static chunks.</p>
+      <pre class="code"><span class="k">let</span> chain = @moonpug.ChainLoader::new([theme_loader, base_loader])
+<span class="k">let</span> env = @moonpug.Env::new().with_loader(chain)
+<span class="k">let</span> vars = env.template(<span class="s">"page.html"</span>).undeclared_variables()</pre>
+    </section>
+
+    <section id="codegen">
+      <h2>Compile-time #pug.template &amp; #pug.embed</h2>
+      <p>The build-time CLI in <code>src/cmd/pug</code> uses <code>moonast</code> (isolated strictly from runtime packages) to compile <code>#pug.template(path="…", format?)</code> / <code>#pug.template(source="…")</code> structs into zero-boxing typed <code>render_to(&amp;RenderSink)</code> methods and <code>#pug.embed(dir="…")</code> directories into pure-memory <code>EmbeddedLoader</code> implementations, checking all fields and template syntax at build time with <code>--check</code>.</p>
+      <pre class="code">moon run src/cmd/pug -- src/views.mbt -o src/views.g.mbt --check</pre>
     </section>
   </div>
 </main>

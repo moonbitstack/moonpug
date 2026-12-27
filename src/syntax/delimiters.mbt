@@ -1,6 +1,7 @@
 ///|
 /// The strings that open and close a tag of the brace syntax: an output, a
 /// statement and a comment each have their own pair.
+#derive(Eq, Debug)
 pub(all) struct Delimiters {
   variable_start : String
   variable_end : String
@@ -9,6 +10,12 @@ pub(all) struct Delimiters {
   comment_start : String
   comment_end : String
 }
+
+///|
+pub extend Delimiters with Eq::{equal, not_equal}
+
+///|
+pub extend Delimiters with Debug::{to_repr}
 
 ///|
 /// `{{ }}`, `{% %}` and `{# #}`.

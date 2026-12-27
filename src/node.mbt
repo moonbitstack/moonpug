@@ -24,7 +24,12 @@ fn Run::run_nodes(
 fn Run::run_node(self : Run, node : @syntax.Node) -> Unit raise @spec.Refused {
   match node {
     Line(n) => self.line = n
-    Text(t) => if !self.extended { self.write(t) }
+    Spanned(span, inner) => {
+      self.line = span.line
+      self.column = span.col
+      self.run_node(inner)
+    }
+    Text(t) => if !self.extended { self.write_literal(t) }
     Stretch(reading, body) => self.run_stretch(reading, body)
     Out(e) => {
       let v = self.eval(e)
@@ -75,7 +80,7 @@ fn Run::run_node(self : Run, node : @syntax.Node) -> Unit raise @spec.Refused {
     }
     MacroDef(m) => self.bind(m.name, self.make_macro(m))
     CallBlock(params, call, body) =>
-      match call {
+      match call.unwrap_span() {
         Call(target, args) => {
           let callee = self.eval(target)
           let (pos, named) = self.eval_args(args)
@@ -257,7 +262,7 @@ fn Run::apply_chain(
   chain : @syntax.Expr,
   value : @spec.Value,
 ) -> @spec.Value raise @spec.Refused {
-  match chain {
+  match chain.unwrap_span() {
     Filter(None, name, args) => {
       let (pos, named) = self.eval_args(args)
       self.call.filter(name, value, pos, named)
