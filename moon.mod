@@ -1,6 +1,6 @@
 name = "moonbitstack/moonpug"
 
-version = "0.7.0"
+version = "0.7.1"
 
 readme = "README.md"
 
@@ -48,15 +48,15 @@ description = "A template engine for MoonBit: HTML, Pug and Markdown pages over 
 source = "src"
 
 import {
-  "moonbitstack/moondate@0.5.0",
-  "moonbitstack/moonmd@0.3.1",
-  "moonbitstack/moonjson@0.7.0",
-  "moonbitstack/moonucd@0.4.0",
-  "moonbitstack/mooni18n@0.4.0",
-  "moonbitstack/moonknob@0.5.0",
-  "moonbitstack/moonglob@0.4.0",
-  "moonbitstack/moonward@0.4.2",
-  "moonbitstack/moonast@0.6.0",
+  "moonbitstack/moondate@0.6.1",
+  "moonbitstack/moonmd@0.4.1",
+  "moonbitstack/moonjson@0.8.1",
+  "moonbitstack/moonucd@0.4.1",
+  "moonbitstack/mooni18n@0.4.1",
+  "moonbitstack/moonknob@0.5.1",
+  "moonbitstack/moonglob@0.4.1",
+  "moonbitstack/moonward@0.5.1",
+  "moonbitstack/moonast@0.6.1",
   "moonbitlang/async@0.22.11",
 }
 
